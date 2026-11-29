@@ -10,12 +10,15 @@ export const SERVICES = [
   { value: 'university_admission', label: 'University Admission' },
   { value: 'medical_university', label: 'Medical University' },
   { value: 'scholarship', label: 'Scholarship Assistance' },
-  { value: 'documentation', label: 'Documentation Services' },
+  { value: 'documentation', label: 'Translation & Attestation' },
   { value: 'research_support', label: 'Academic Research & Professional Support' },
   { value: 'general', label: 'General Inquiry' },
 ];
 const LEGACY_SERVICES = { immigration: 'Immigration' }; // older leads
-export const serviceLabel = (v) => SERVICES.find((s) => s.value === v)?.label || LEGACY_SERVICES[v] || v || '—';
+// Lead types are managed in the admin; once loaded they replace the built-in names below (see lib/leadTypes.js).
+let liveLeadTypes = null;
+export const registerLeadTypes = (list) => { liveLeadTypes = list; };
+export const serviceLabel = (v) => liveLeadTypes?.find((s) => s.value === v)?.label || SERVICES.find((s) => s.value === v)?.label || LEGACY_SERVICES[v] || v || '—';
 
 export const LEAD_STATUSES = [
   { value: 'new', label: 'New', color: 'bg-sky-100 text-sky-800', dot: 'bg-sky-500' },

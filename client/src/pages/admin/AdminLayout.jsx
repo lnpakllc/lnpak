@@ -2,13 +2,14 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Users, UserCheck, Briefcase, Globe2, Plane, GraduationCap, Award, MessageSquareQuote, HelpCircle, Video, Mail,
+  LayoutDashboard, Users, UserCheck, Briefcase, Globe2, Plane, GraduationCap, Award, MessageSquareQuote, HelpCircle, Video, Mail, BookOpen, Tags,
   UserCog, ShieldCheck, Settings, ScrollText, Bell, Search, Menu, ChevronsLeft, LogOut, UserCircle2, ExternalLink, ChevronRight,
 } from 'lucide-react';
 import { api, get } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { roleLabel, timeAgo } from '../../lib/constants';
 import { PageLoader } from '../../components/ui';
+import { useLeadTypes } from '../../lib/leadTypes';
 
 const MENU = [
   { group: 'CRM', items: [
@@ -18,8 +19,10 @@ const MENU = [
   ] },
   { group: 'Website', items: [
     ['/admin/content/services', 'Services', Briefcase, 'content:manage'],
+    ['/admin/content/leadTypes', 'Lead Types', Tags, 'content:manage'],
     ['/admin/content/countries', 'Countries & Visas', Globe2, 'content:manage'],
     ['/admin/content/tours', 'Tour Packages', Plane, 'content:manage'],
+    ['/admin/content/researchServices', 'Research Support', BookOpen, 'content:manage'],
     ['/admin/content/universities', 'Universities', GraduationCap, 'content:manage'],
     ['/admin/content/scholarships', 'Scholarships', Award, 'content:manage'],
     ['/admin/content/videos', 'Videos & Reels', Video, 'content:manage'],
@@ -96,6 +99,7 @@ function Breadcrumbs() {
 }
 
 export default function AdminLayout() {
+  const leadTypes = useLeadTypes({ admin: true }); // loaded once so every admin page can show custom lead type names
   const { user, can, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('lnpak_sidebar') === '1'; } catch { return false; } });
   const [mobile, setMobile] = useState(false);
@@ -174,7 +178,7 @@ export default function AdminLayout() {
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
             <Breadcrumbs />
-            <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
+            <Suspense fallback={<PageLoader />}>{leadTypes.isPending ? <PageLoader /> : <Outlet />}</Suspense>
           </div>
         </main>
       </div>

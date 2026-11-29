@@ -5,9 +5,10 @@ import { Phone, Mail, MessageCircle, MapPin, Globe2, Link2, Trash2, UserCheck, S
 import { api, getData } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { LEAD_STATUSES, PRIORITIES, SERVICES, serviceLabel, statusMeta, fmtDateTime, timeAgo, whatsappLink } from '../../lib/constants';
+import { LEAD_STATUSES, PRIORITIES, serviceLabel, statusMeta, fmtDateTime, timeAgo, whatsappLink } from '../../lib/constants';
 import { Badge, PageLoader, ErrorState, Field, ConfirmModal, Modal, Spinner } from '../../components/ui';
 import { useStaffOptions } from './LeadsPage';
+import { useLeadTypes, optionsFor } from '../../lib/leadTypes';
 
 function ConvertModal({ lead, open, onClose }) {
   const staff = useStaffOptions(open);
@@ -57,8 +58,40 @@ function ConvertModal({ lead, open, onClose }) {
   );
 }
 
+// Compose and send an email to the lead from the company mailbox. Replies go to the signed-in staff member.
+function EmailModal({ lead, onClose }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const [subject, setSubject] = useState(`Your ${serviceLabel(lead.service)} inquiry – LN PAK LLC`);
+  const [message, setMessage] = useState(`Dear ${lead.fullName},\n\nThank you for contacting LN PAK LLC about ${serviceLabel(lead.service)}.\n\n`);
+  const [err, setErr] = useState('');
+  const send = useMutation({
+    mutationFn: () => api.post(`/admin/leads/${lead._id}/email`, { subject, message }),
+    onSuccess: () => { toast(`Email sent to ${lead.email}`); qc.invalidateQueries({ queryKey: ['lead', lead._id] }); qc.invalidateQueries({ queryKey: ['leads'] }); onClose(); },
+    onError: (e) => setErr(e.message),
+  });
+  return (
+    <Modal open onClose={onClose} title={`Email ${lead.fullName}`} size="max-w-xl">
+      <form onSubmit={(e) => { e.preventDefault(); setErr(''); send.mutate(); }} className="space-y-4">
+        <Field label="To"><input className="input bg-slate-50" value={lead.email} readOnly /></Field>
+        <Field label="Subject"><input className="input" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} required /></Field>
+        <Field label="Message"><textarea className="input" rows={9} value={message} maxLength={8000} onChange={(e) => setMessage(e.target.value)} required /></Field>
+        <p className="text-xs text-slate-500">Sent from the LN PAK LLC mailbox. Replies go to {user?.email || 'your email'}. A copy is logged in this lead's activity.</p>
+        {err && <p className="field-error" role="alert">{err}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={send.isPending}>{send.isPending && <Spinner className="h-4 w-4 text-white" />}Send email</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function LeadDetail() {
   const { id } = useParams();
+  const leadTypes = useLeadTypes({ admin: true });
+  const [emailing, setEmailing] = useState(false);
   const nav = useNavigate();
   const { can } = useAuth();
   const toast = useToast();
@@ -93,6 +126,7 @@ export default function LeadDetail() {
 
   return (
     <>
+      {emailing && <EmailModal lead={lead} onClose={() => setEmailing(false)} />}
       <Link to="/admin/leads" className="mb-3 mt-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"><ArrowLeft className="h-4 w-4" />All leads</Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -102,7 +136,7 @@ export default function LeadDetail() {
         <div className="flex flex-wrap gap-2">
           <a href={`tel:${lead.phone}`} className="btn-outline btn-sm"><Phone className="h-4 w-4" />Call</a>
           {(lead.whatsapp || lead.phone) && <a href={whatsappLink(lead.whatsapp || lead.phone, `Hello ${lead.fullName}, this is LN PAK LLC regarding your ${serviceLabel(lead.service)} inquiry.`)} target="_blank" rel="noreferrer" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
-          {lead.email && <a href={`mailto:${lead.email}`} className="btn-outline btn-sm"><Mail className="h-4 w-4" />Email</a>}
+          {lead.email && (editable ? <button type="button" onClick={() => setEmailing(true)} className="btn-outline btn-sm"><Mail className="h-4 w-4" />Email</button> : <a href={`mailto:${lead.email}`} className="btn-outline btn-sm"><Mail className="h-4 w-4" />Email</a>)}
           {lead.client ? <Link to={`/admin/clients/${lead.client._id}`} className="btn-primary btn-sm"><UserCheck className="h-4 w-4" />Client {lead.client.code}</Link>
             : can('clients:write') && editable && <button className="btn-primary btn-sm" onClick={() => setConvert(true)}><UserCheck className="h-4 w-4" />Convert to client</button>}
           {can('leads:delete') && !lead.client && <button className="btn-ghost btn-sm text-rose-600" onClick={() => setDel(true)} aria-label="Delete lead"><Trash2 className="h-4 w-4" /></button>}
@@ -162,7 +196,7 @@ export default function LeadDetail() {
                 </select>
               ) : <p className="text-sm font-medium text-navy-900">{lead.assignedTo?.name || 'Unassigned'}</p>}
             </Field>
-            <Field label="Service"><select className="input" value={lead.service} disabled={!editable} onChange={(e) => update.mutate({ service: e.target.value })}>{SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+            <Field label="Service"><select className="input" value={lead.service} disabled={!editable} onChange={(e) => update.mutate({ service: e.target.value })}>{optionsFor(leadTypes, lead.service).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
           </div>
         </aside>
       </div>

@@ -1,11 +1,12 @@
 // Config-driven form fields for the CMS (text, lists, images, repeaters …).
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Upload, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, get } from '../../lib/api';
 import FormattedText from '../FormattedText';
 import { useToast } from '../../context/ToastContext';
 import { Field, Img, Spinner, ICONS, Icon } from '../ui';
+import { useLeadTypes, optionsFor } from '../../lib/leadTypes';
 
 const toDateInput = (v) => (v ? new Date(v).toISOString().slice(0, 10) : '');
 
@@ -92,6 +93,12 @@ function ContentSelect({ field: f, value, onChange }) {
   return <select className="input" value={value || ''} onChange={(e) => onChange(e.target.value)}><option value="">— Select —</option>{all.map((n) => <option key={n} value={n}>{n}</option>)}</select>;
 }
 
+// A select of the lead types managed under Website → Lead Types.
+function LeadTypeSelect({ value, onChange }) {
+  const types = useLeadTypes({ admin: true });
+  return <select className="input" value={value || ''} onChange={(e) => onChange(e.target.value)}><option value="">— Select —</option>{optionsFor(types, value).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>;
+}
+
 export function FormField({ field: f, value, onChange }) {
   const span = f.half ? '' : 'sm:col-span-2';
   const count = f.max && typeof value === 'string' ? `${value.length}/${f.max}` : null;
@@ -106,6 +113,8 @@ export function FormField({ field: f, value, onChange }) {
       ); break;
     case 'number':
       input = <input type="number" className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} />; break;
+    case 'leadType':
+      input = <LeadTypeSelect value={value} onChange={onChange} />; break;
     case 'contentSelect':
       input = <ContentSelect field={f} value={value} onChange={onChange} />; break;
     case 'checkboxes':
@@ -181,4 +190,86 @@ export function initialValues(fields, item) {
     if (f.type === 'group') return [f.name, initialValues(f.fields, {})];
     return [f.name, f.default ?? (['list', 'repeater', 'images', 'dates', 'checkboxes'].includes(f.type) ? [] : f.type === 'checkbox' ? false : '')];
   }));
+}
+
+// ---------- Translations (Русский / 中文) ----------
+// Mirrors the English form for the text fields only. Anything left blank falls back to English on the public site.
+const NO_TRANSLATE = /^(_id|id|slug|image|images|logo|ogImage|icon|url|youtubeId|serviceType|value|category|kind|currency|feeCurrency|availability|status|email|phone|whatsapp|mapUrl)$/;
+export const TR_LANGS = [['ru', 'Русский'], ['zh', '中文']];
+
+export function translatableFields(fields = []) {
+  const out = [];
+  for (const f of fields) {
+    if (f.noTranslate || NO_TRANSLATE.test(f.name)) continue;
+    if (['text', 'textarea', 'list'].includes(f.type || 'text')) out.push(f);
+    else if (f.type === 'repeater' || f.type === 'group') {
+      const sub = translatableFields(f.fields);
+      if (sub.length) out.push({ ...f, fields: sub });
+    }
+  }
+  return out;
+}
+
+const refText = (en) => (Array.isArray(en) ? en.join(' · ') : typeof en === 'string' ? en : '');
+
+function TrField({ field: f, en, value, onChange }) {
+  if (f.type === 'repeater') {
+    const rows = Array.isArray(en) ? en : [];
+    if (!rows.length) return null;
+    return (
+      <div className="sm:col-span-2">
+        <p className="label">{f.label}</p>
+        <div className="space-y-3">{rows.map((row, i) => (
+          <div key={i} className="grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+            {f.fields.map((sf) => <TrField key={sf.name} field={sf} en={row?.[sf.name]} value={value?.[i]?.[sf.name]} onChange={(v) => { const next = rows.map((_, j) => ({ ...(value?.[j] || {}) })); next[i][sf.name] = v; onChange(next); }} />)}
+          </div>
+        ))}</div>
+      </div>
+    );
+  }
+  if (f.type === 'group') {
+    return (
+      <fieldset className="rounded-xl border border-slate-200 p-4 sm:col-span-2">
+        <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500">{f.label}</legend>
+        <div className="grid gap-3 sm:grid-cols-2">{f.fields.map((sf) => <TrField key={sf.name} field={sf} en={en?.[sf.name]} value={value?.[sf.name]} onChange={(v) => onChange({ ...(value || {}), [sf.name]: v })} />)}</div>
+      </fieldset>
+    );
+  }
+  if (!refText(en).trim()) return null; // nothing in English to translate
+  const hint = <span className="line-clamp-2 text-slate-400">EN: {refText(en)}</span>;
+  if (f.type === 'list') {
+    // One line per English item, in the same order, so every line lines up with its English item.
+    return <Field label={f.label} hint={hint} className="sm:col-span-2"><textarea className="input text-sm" rows={Math.max(3, Math.min(10, (en || []).length))} value={(value || []).join('\n')} onChange={(e) => onChange(e.target.value.split('\n'))} placeholder={(en || []).join('\n')} /></Field>;
+  }
+  const span = f.half ? '' : 'sm:col-span-2';
+  return (
+    <Field label={f.label} hint={hint} className={span}>
+      {f.type === 'textarea'
+        ? <textarea className="input" rows={f.rows || 3} value={value || ''} onChange={(e) => onChange(e.target.value)} />
+        : <input className="input" value={value || ''} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  );
+}
+
+export function TranslationsEditor({ fields, values, i18n, onChange }) {
+  const [open, setOpen] = useState(() => TR_LANGS.some(([k]) => i18n?.[k] && Object.keys(i18n[k]).length));
+  const [lang, setLang] = useState('ru');
+  const tf = useMemo(() => translatableFields(fields), [fields]);
+  if (!tf.length) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 sm:col-span-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-bold text-navy-900">
+        <span>Translations — Русский / 中文 <span className="font-normal text-slate-500">(optional; blank fields show in English)</span></span>
+        <span className="text-slate-400">{open ? '–' : '+'}</span>
+      </button>
+      {open && (
+        <div className="border-t border-slate-100 p-4">
+          <div className="mb-4 flex gap-2">{TR_LANGS.map(([k, l]) => <button type="button" key={k} onClick={() => setLang(k)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${lang === k ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-700'}`}>{l}</button>)}</div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {tf.map((f) => <TrField key={`${lang}-${f.name}`} field={f} en={values[f.name]} value={i18n?.[lang]?.[f.name]} onChange={(v) => onChange({ ...(i18n || {}), [lang]: { ...(i18n?.[lang] || {}), [f.name]: v } })} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

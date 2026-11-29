@@ -64,7 +64,8 @@ export const env = {
     port: Number(process.env.SMTP_PORT || 587),
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
-    from: process.env.MAIL_FROM || 'LN PAK LLC <no-reply@lnpak.com>',
+    // Gmail only sends as the account that signs in, so default to that address when SMTP_USER is set.
+    from: process.env.MAIL_FROM || (process.env.SMTP_USER ? `LN PAK LLC <${process.env.SMTP_USER}>` : 'LN PAK LLC <no-reply@lnpak.com>'),
   },
   adminNotifyEmail: process.env.ADMIN_NOTIFY_EMAIL,
   // Secret needed once on /admin/setup to create the first Super Admin from the browser.

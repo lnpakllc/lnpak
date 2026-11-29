@@ -9,6 +9,7 @@ import { PageHero } from '../../components/public/PublicLayout';
 import LeadForm from '../../components/LeadForm';
 import FaqSection from '../../components/public/FaqSection';
 import NotFound from './NotFound';
+import { useI18n } from '../../context/I18nContext';
 
 export function ServicesPage() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['content', 'services', 'all'], queryFn: () => getData('/content/services', { limit: 50 }) });
@@ -43,11 +44,12 @@ export function FaqList({ faqs }) {
 }
 
 export function SidebarForm({ title = 'Get a Free Assessment', ...props }) {
+  const { t } = useI18n();
   return (
     <aside className="lg:sticky lg:top-28">
       <div className="card p-6">
-        <h2 className="text-lg">{title}</h2>
-        <p className="mb-4 mt-1 text-sm text-slate-500">Our consultant will contact you within one working day.</p>
+        <h2 className="text-lg">{t(title)}</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-500">{t('Our consultant will contact you within one working day.')}</p>
         <LeadForm layout="narrow" {...props} />
       </div>
     </aside>
@@ -56,6 +58,7 @@ export function SidebarForm({ title = 'Get a Free Assessment', ...props }) {
 
 export function ServiceDetail() {
   const { slug } = useParams();
+  const { t } = useI18n();
   const { data: s, isLoading, error } = useQuery({ queryKey: ['content', 'services', slug], queryFn: () => getData(`/content/services/${slug}`), retry: false });
   if (isLoading) return <PageLoader />;
   if (error?.status === 404) return <NotFound />;
@@ -67,20 +70,20 @@ export function ServiceDetail() {
       <section className="container-x grid gap-10 py-14 lg:grid-cols-[1fr_380px]">
         <div className="space-y-12">
           <div className="prose-body text-slate-600">{paragraphs(s.description).map((p, i) => <p key={i}>{p}</p>)}</div>
-          {s.features?.length > 0 && (<div><h2 className="mb-4 text-xl">What we help with</h2><div className="card p-6"><List items={s.features} /></div></div>)}
+          {s.features?.length > 0 && (<div><h2 className="mb-4 text-xl">{t('What we help with')}</h2><div className="card p-6"><List items={s.features} /></div></div>)}
           {s.process?.length > 0 && (
             <div>
-              <h2 className="mb-4 text-xl">How the process works</h2>
+              <h2 className="mb-4 text-xl">{t('How the process works')}</h2>
               <ol className="grid gap-3 sm:grid-cols-2">
                 {s.process.map((p, i) => <li key={i} className="flex gap-3 rounded-2xl bg-navy-50 p-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-white">{i + 1}</span><span className="pt-1 font-medium text-navy-900">{p}</span></li>)}
               </ol>
             </div>
           )}
-          {s.documents?.length > 0 && (<div><h2 className="mb-4 text-xl">Common documents</h2><List items={s.documents} icon="FileText" /></div>)}
-          {s.faqs?.length > 0 && (<div><h2 className="mb-4 text-xl">Frequently asked questions</h2><FaqList faqs={s.faqs} /></div>)}
-          <Link to="/destinations" className="inline-flex items-center gap-2 font-semibold text-navy-700 hover:underline">Check visa guidance by country <ArrowRight className="h-4 w-4" /></Link>
+          {s.documents?.length > 0 && (<div><h2 className="mb-4 text-xl">{t('Common documents')}</h2><List items={s.documents} icon="FileText" /></div>)}
+          {s.faqs?.length > 0 && (<div><h2 className="mb-4 text-xl">{t('Frequently asked questions')}</h2><FaqList faqs={s.faqs} /></div>)}
+          <Link to="/destinations" className="inline-flex items-center gap-2 font-semibold text-navy-700 hover:underline">{t('Check visa guidance by country')} <ArrowRight className="h-4 w-4" /></Link>
         </div>
-        <SidebarForm title={`Apply for ${s.title}`} service={s.serviceType} formType={`service_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel="Apply Now" />
+        <SidebarForm title={`${t('Apply for')} ${s.title}`} service={s.serviceType} formType={`service_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel={t('Apply Now')} />
       </section>
     </>
   );

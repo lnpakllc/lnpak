@@ -17,7 +17,7 @@ export const NAV = [
     children: [
       ['/services/study-visa', 'Study Visa'], ['/services/visit-visa', 'Visit Visa'], ['/services/business-visa', 'Business Visa'],
       ['/services/work-permit', 'Work Permit'], ['/services/business-setup-and-relocation', 'Business Setup & Relocation'], ['/services/hajj-and-umrah', 'Hajj & Umrah'],
-      ['/services/documentation-services', 'Documentation'], ['/services', 'All services →'],
+      ['/services/documentation-services', 'Translation & Attestation'], ['/services', 'All services →'],
     ],
   },
   { to: '/tours', label: 'Travel & Tourism' },
@@ -131,7 +131,8 @@ export default function Header() {
         {open && (
           <div className="max-h-[calc(100vh-72px)] overflow-y-auto border-t border-slate-100 bg-white xl:hidden">
             <nav className="container-x space-y-1 py-4" aria-label="Mobile">
-              {NAV.map((item) => (
+              {/* Mobile only: About Us comes after Research & Support (desktop order is unchanged) */}
+              {[...NAV.filter((n) => n.label !== 'About Us'), ...NAV.filter((n) => n.label === 'About Us')].map((item) => (
                 <div key={item.label}>
                   <NavLink to={item.to} end={item.end} className={({ isActive }) => `block rounded-xl px-3 py-2.5 font-semibold ${isActive ? 'bg-navy-50 text-navy-900' : 'text-slate-700'}`}>{t(item.title || item.label)}</NavLink>
                   {item.children && (

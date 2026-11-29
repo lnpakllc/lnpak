@@ -9,6 +9,7 @@ import { PageLoader } from './components/ui';
 const ServicesPages = () => import('./pages/public/ServicesPages');
 const EducationScholarshipsPage = lazy(() => import('./pages/public/EducationScholarships'));
 const ResearchSupportPage = lazy(() => import('./pages/public/ResearchSupport'));
+const ResearchDetail = lazy(() => import('./pages/public/ResearchSupport').then((m) => ({ default: m.ResearchDetail })));
 const FaqPage = lazy(() => import('./pages/public/FaqPage'));
 const DestinationPages = () => import('./pages/public/DestinationPages');
 const TourPages = () => import('./pages/public/TourPages');
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="universities/:slug" element={<UniversityDetail />} />
           <Route path="scholarships" element={<ToEducation tab="scholarships" />} />
           <Route path="academic-research-support" element={<ResearchSupportPage />} />
+          <Route path="academic-research-support/:slug" element={<ResearchDetail />} />
           <Route path="faq" element={<FaqPage />} />
           <Route path="scholarships/:slug" element={<ScholarshipDetail />} />
           <Route path="videos" element={<VideosPage />} />

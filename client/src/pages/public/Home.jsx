@@ -58,9 +58,9 @@ export default function Home() {
         </div>
         <div className="container-x relative grid min-h-[520px] items-center gap-8 py-14 lg:grid-cols-2 lg:py-20">
           <div>
-            <p className="eyebrow mb-4 text-navy-800">{hero.eyebrow || t('Dream • Plan • Travel • Study • Settle')}</p>
-            <h1 className="text-[2.1rem] leading-[1.1] sm:text-5xl lg:text-[3.4rem]">{hero.title || t('Your Global Journey Starts with LN PAK LLC')}</h1>
-            <p className="mt-5 max-w-lg text-base text-slate-600 sm:text-lg">{hero.subtitle || t('Expert Visa, Travel, Education and Immigration Consultancy Services for a Better Future Abroad.')}</p>
+            <p className="eyebrow mb-4 text-navy-800">{t(hero.eyebrow || 'Dream • Plan • Travel • Study • Settle')}</p>
+            <h1 className="text-[2.1rem] leading-[1.1] sm:text-5xl lg:text-[3.4rem]">{t(hero.title || 'Your Global Journey Starts with LN PAK LLC')}</h1>
+            <p className="mt-5 max-w-lg text-base text-slate-600 sm:text-lg">{t(hero.subtitle || 'Expert Visa, Travel, Education and Immigration Consultancy Services for a Better Future Abroad.')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button className="btn-primary px-6 py-3" onClick={() => consult({ formType: 'hero_cta' })}>{t('Get Free Consultation')} <ArrowRight className="h-4 w-4" /></button>
               <a href="#services" className="btn-outline px-6 py-3">{t('Explore Our Services')}</a>

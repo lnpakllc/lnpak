@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getLang } from './lang';
 
 export const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || ''; // e.g. https://api.lnpak.com — empty when served from the same domain
 
@@ -23,7 +24,10 @@ api.interceptors.response.use(
 
 // GET helper returning { data, meta }.
 export async function get(url, params) {
-  const r = await api.get(url, { params });
+  // Public content comes back in the visitor's language (admin-written translations; English when none exist).
+  const lang = getLang();
+  const withLang = lang !== 'en' && url.startsWith('/content/') ? { ...params, lang } : params;
+  const r = await api.get(url, { params: withLang });
   return { data: r.data.data, meta: r.data.meta };
 }
 export const getData = async (url, params) => (await get(url, params)).data;

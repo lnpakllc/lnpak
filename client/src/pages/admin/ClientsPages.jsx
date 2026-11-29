@@ -6,7 +6,8 @@ import { Plus, Search, KeyRound, Copy, Send, ArrowLeft, Save } from 'lucide-reac
 import { api, get, getData } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { SERVICES, serviceLabel, statusMeta, fmtDate, fmtDateTime, timeAgo } from '../../lib/constants';
+import { useLeadTypes, optionsFor } from '../../lib/leadTypes';
+import { serviceLabel, statusMeta, fmtDate, fmtDateTime, timeAgo } from '../../lib/constants';
 import { Badge, Pagination, Skeleton, EmptyState, ErrorState, Modal, Field, Spinner, PageLoader } from '../../components/ui';
 import { PageHeader } from './AdminLayout';
 import { useStaffOptions } from './LeadsPage';
@@ -15,6 +16,7 @@ const CLIENT_STATUS = { active: 'bg-emerald-100 text-emerald-800', inactive: 'bg
 const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
 function ClientForm({ defaultValues, onSubmit, submitLabel, staff, canPassport }) {
+  const leadTypes = useLeadTypes({ admin: true });
   const { register, handleSubmit, formState: { isSubmitting } } = useForm({ defaultValues });
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
@@ -25,7 +27,7 @@ function ClientForm({ defaultValues, onSubmit, submitLabel, staff, canPassport }
       <Field label="Nationality"><input className="input" {...register('nationality')} /></Field>
       <Field label="Date of birth"><input type="date" className="input" {...register('dateOfBirth')} /></Field>
       <Field label="Address" className="sm:col-span-2"><input className="input" {...register('address')} /></Field>
-      <Field label="Interested service"><select className="input" {...register('interestedService')}><option value="">—</option>{SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+      <Field label="Interested service"><select className="input" {...register('interestedService')}><option value="">—</option>{leadTypes.active.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
       {staff && <Field label="Assigned consultant"><select className="input" {...register('assignedConsultant')}><option value="">—</option>{staff.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}</select></Field>}
       {canPassport && <>
         <Field label="Passport number" hint="Only visible to staff who can edit clients"><input className="input" autoComplete="off" {...register('passport.number')} /></Field>

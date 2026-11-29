@@ -5,7 +5,7 @@ import { Plus, Search, Pencil, Trash2, ExternalLink, Eye, EyeOff } from 'lucide-
 import { api, get } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
 import { Badge, Pagination, Skeleton, EmptyState, ErrorState, Modal, ConfirmModal, Spinner } from '../../components/ui';
-import { FormField, prepare, initialValues } from '../../components/admin/FormFields';
+import { FormField, TranslationsEditor, prepare, initialValues } from '../../components/admin/FormFields';
 import { PageHeader } from './AdminLayout';
 import { CONTENT } from './contentConfig';
 
@@ -13,6 +13,7 @@ function Editor({ type, cfg, item, onClose }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [values, setValues] = useState(() => initialValues(cfg.fields, item));
+  const [i18n, setI18n] = useState(() => item?.i18n || {});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async (e) => {
@@ -23,6 +24,7 @@ function Editor({ type, cfg, item, onClose }) {
     setBusy(true);
     try {
       const body = prepare(cfg.fields, values);
+      body.i18n = i18n; // Russian / Chinese versions (blank = English)
       if (item?._id) await api.patch(`/admin/content/${type}/${item._id}`, body);
       else await api.post(`/admin/content/${type}`, body);
       toast(`${cfg.singular} saved`);
@@ -35,6 +37,7 @@ function Editor({ type, cfg, item, onClose }) {
     <Modal open onClose={onClose} title={item?._id ? `Edit ${cfg.singular.toLowerCase()}` : `New ${cfg.singular.toLowerCase()}`} size="max-w-3xl">
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         {cfg.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => <FormField key={f.name} field={f} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
+        <TranslationsEditor fields={cfg.fields} values={values} i18n={i18n} onChange={setI18n} />
         {err && <p className="field-error sm:col-span-2" role="alert">{err}</p>}
         <div className="sticky bottom-0 -mx-6 -mb-5 flex justify-end gap-2 border-t border-slate-100 bg-white px-6 py-4 sm:col-span-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

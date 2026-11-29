@@ -22,6 +22,8 @@ function withCommon(def, titleField = 'title') {
       isPublished: { type: Boolean, default: true, index: true },
       isFeatured: { type: Boolean, default: false },
       sortOrder: { type: Number, default: 0 },
+      // Translations written in the admin: { ru: { title, summary, … }, zh: { … } }. Merged over the English fields for visitors.
+      i18n: { type: Schema.Types.Mixed, default: undefined },
       seo,
     },
     { timestamps: true },
@@ -281,4 +283,37 @@ export const Video = mongoose.model(
     },
     'youtubeId', // slug comes from the video id, so two videos can share a title
   ),
+);
+
+// Lead types: the "service" choices on every inquiry form and in the CRM. Staff add and edit them in the admin.
+// `value` is the stable key stored on each lead (e.g. "documentation"); the title is only the display label,
+// so renaming a type never disturbs existing leads.
+const leadTypeSchema = withCommon({
+  title: { type: String, required: true, trim: true, maxlength: 80 },
+  value: { type: String, unique: true, index: true, lowercase: true, trim: true, match: /^[a-z0-9_]{2,60}$/ },
+  isSystem: { type: Boolean, default: false }, // built-in types can be renamed or hidden but not deleted
+});
+leadTypeSchema.pre('validate', async function setValue() {
+  if (this.value) return;
+  const base = slugify(this.title).replace(/-/g, '_').slice(0, 50) || 'type';
+  let value = base;
+  for (let n = 2; await mongoose.models.LeadType.exists({ value }); n += 1) value = `${base}_${n}`;
+  this.value = value;
+});
+export const LeadType = mongoose.model('LeadType', leadTypeSchema);
+
+// "How we can support you" cards on the Academic Research & Professional Support page. Each card has its own detail page.
+export const ResearchService = mongoose.model(
+  'ResearchService',
+  withCommon({
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    icon: { type: String, default: 'BookOpen' }, // lucide icon name
+    image: String,
+    shortDescription: { type: String, maxlength: 300 }, // text on the card
+    description: String, // long text on the detail page, paragraphs separated by blank lines
+    features: [String], // what is included
+    process: [String], // how it works / routine
+    documents: [String], // what to prepare
+    faqs: [faqItem],
+  }),
 );

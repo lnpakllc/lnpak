@@ -52,6 +52,7 @@ r.post('/admin/leads', can('leads:write'), validate(leads.schemas.staffCreate), 
 r.get('/admin/leads/:id', can('leads:read'), leads.getOne);
 r.patch('/admin/leads/:id', can('leads:write'), validate(leads.schemas.update), leads.update);
 r.post('/admin/leads/:id/notes', can('leads:write'), validate(leads.schemas.note), leads.addNote);
+r.post('/admin/leads/:id/email', can('leads:write'), validate(leads.schemas.sendEmail), leads.sendLeadEmail);
 r.post('/admin/leads/:id/convert', can('clients:write'), requirePermission('leads:write'), validate(leads.schemas.convert), leads.convert);
 r.delete('/admin/leads/:id', can('leads:delete'), leads.remove);
 
@@ -69,6 +70,7 @@ r.post('/admin/content/:type', can('content:manage'), content.adminCreate);
 r.get('/admin/content/:type/:id', can('content:manage'), content.adminGet);
 r.patch('/admin/content/:type/:id', can('content:manage'), content.adminUpdate);
 r.delete('/admin/content/:type/:id', can('content:manage'), content.adminDelete);
+r.get('/admin/email/status', can('settings:manage'), admin.mailStatus);
 r.get('/admin/uploads/status', can('content:manage', 'settings:manage'), admin.uploadStatus);
 r.post('/admin/uploads/images', can('content:manage', 'settings:manage'), imageUpload.array('images', 10), admin.uploadImages);
 

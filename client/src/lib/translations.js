@@ -154,4 +154,7 @@ const zh = {
   'Send Request': '发送请求', 'Your field, what you need help with and any deadline…': '您的领域、需要的帮助及截止日期…',
 };
 
-export const DICTIONARIES = { ru, zh };
+import { EXTRA } from './translationsExtra';
+
+// The base dictionaries above keep their own wording where a key exists in both; the extra file fills the gaps.
+export const DICTIONARIES = { ru: { ...EXTRA.ru, ...ru }, zh: { ...EXTRA.zh, ...zh } };

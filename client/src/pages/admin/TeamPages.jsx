@@ -14,16 +14,20 @@ const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: () => getData('/
 function StaffForm({ user, roles, onDone }) {
   const toast = useToast();
   const { user: me } = useAuth();
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm({ defaultValues: user ? { name: user.name, phone: user.phone, role: user.role, isActive: user.isActive, password: '' } : { role: 'sales_agent', isActive: true } });
+  const { register, handleSubmit, formState: { isSubmitting } } = useForm({ defaultValues: user ? { name: user.name, phone: user.phone, role: user.role, isActive: user.isActive, password: '' } : { role: 'sales_agent', isActive: true, sendWelcomeEmail: true } });
   const [err, setErr] = useState('');
   const submit = async (v) => {
     setErr('');
     const body = { ...v };
     if (!body.password) delete body.password;
     try {
+      let em;
       if (user) await api.patch(`/admin/staff/${user._id}`, body);
-      else await api.post('/admin/staff', body);
-      toast(user ? 'Staff member updated' : 'Staff member created');
+      else em = (await api.post('/admin/staff', body)).data?.meta?.email;
+      if (user) toast('Staff member updated');
+      else if (em?.sent) toast('Staff member created — login email sent');
+      else if (em?.skipped) toast('Staff member created (no email sent)');
+      else toast(`Staff member created, but the email was not sent${em?.reason ? `: ${em.reason}` : ''}`, 'error');
       onDone();
     } catch (e) { setErr(e.message); }
   };
@@ -38,6 +42,7 @@ function StaffForm({ user, roles, onDone }) {
         <input type="password" autoComplete="new-password" className="input" {...register('password', { required: !user })} />
       </Field>
       {user && !self && <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium"><input type="checkbox" className="h-4 w-4 accent-navy-900" {...register('isActive')} />Account active</label>}
+      {!user && <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-navy-900" {...register('sendWelcomeEmail')} /><span>Email the login URL, email and temporary password to this staff member</span></label>}
       {err && <p className="field-error sm:col-span-2">{err}</p>}
       <div className="flex justify-end gap-2 sm:col-span-2"><button className="btn-primary" disabled={isSubmitting}>{isSubmitting && <Spinner className="h-4 w-4 text-white" />}{user ? 'Save' : 'Create account'}</button></div>
     </form>

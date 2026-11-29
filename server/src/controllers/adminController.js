@@ -8,6 +8,8 @@ import { PERMISSIONS } from '../config/permissions.js';
 import { CURRENCIES, CURRENCY_FORMATS } from '../config/options.js';
 import { invalidateRoleCache } from '../middleware/auth.js';
 import { audit } from '../middleware/common.js';
+import { sendEmailDetailed, escapeHtml, emailStatus } from '../services/notify.js';
+import { env } from '../config/env.js';
 import { savePublicImage, storageStatus } from '../services/storage.js';
 import { ApiError, asyncHandler, ok, created, getPaging, pageMeta, escapeRegex } from '../utils/http.js';
 
@@ -20,6 +22,7 @@ export const schemas = {
     phone: z.string().trim().max(30).optional(),
     role: z.string().trim().min(2).max(40),
     password: pw,
+    sendWelcomeEmail: z.boolean().default(true),
   }),
   staffUpdate: z.object({
     name: z.string().trim().min(2).max(120).optional(),
@@ -59,12 +62,39 @@ export const assignableStaff = asyncHandler(async (_req, res) => {
   ok(res, await User.find({ role: { $ne: 'client' }, isActive: true }).select('name role').sort({ name: 1 }).lean());
 });
 
+function staffWelcomeEmail({ user, role, password, createdBy }) {
+  const loginUrl = `${env.clientUrls[0]}/admin/login`;
+  const text = [
+    `Hello ${user.name},`, '',
+    `${createdBy || 'An administrator'} has created your LN PAK LLC staff account (${role}).`, '',
+    `Sign in here: ${loginUrl}`, `Email: ${user.email}`, `Temporary password: ${password}`, '',
+    'For your security please change this password after you sign in (profile menu → Change password).', '',
+    'LN PAK LLC',
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#0f172a">
+    <h2 style="color:#0b2a5b;margin:0 0 12px">Welcome to LN PAK LLC</h2>
+    <p>Hello ${escapeHtml(user.name)},</p>
+    <p>${escapeHtml(createdBy || 'An administrator')} has created your staff account (<b>${escapeHtml(role)}</b>).</p>
+    <table style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#64748b">Login page</td><td><a href="${loginUrl}">${loginUrl}</a></td></tr>
+    <tr><td style="padding:4px 12px 4px 0;color:#64748b">Email</td><td>${escapeHtml(user.email)}</td></tr>
+    <tr><td style="padding:4px 12px 4px 0;color:#64748b">Temporary password</td><td><code style="background:#f1f5f9;padding:2px 6px;border-radius:4px">${escapeHtml(password)}</code></td></tr></table>
+    <p>Please change this password after you sign in.</p>
+    <p style="color:#64748b">LN PAK LLC</p></div>`;
+  return { to: user.email, subject: 'Your LN PAK LLC staff account', text, html };
+}
+
 export const createStaff = asyncHandler(async (req, res) => {
   await assertRoleAllowed(req, req.body.role);
   if (await User.exists({ email: req.body.email })) throw ApiError.conflict('A user with this email already exists');
-  const user = await User.create(req.body);
+  const { sendWelcomeEmail, ...fields } = req.body;
+  const user = await User.create(fields);
   await audit(req, 'staff.create', 'User', user._id, { role: user.role });
-  created(res, user);
+  let email = { sent: false, skipped: true };
+  if (sendWelcomeEmail) {
+    const role = await Role.findOne({ key: user.role }).select('name').lean();
+    email = await sendEmailDetailed(staffWelcomeEmail({ user, role: role?.name || user.role, password: fields.password, createdBy: req.user.name }));
+  }
+  ok(res, user, { email: { sent: !!email.sent, skipped: !!email.skipped, reason: email.reason } }, 201);
 });
 
 export const updateStaff = asyncHandler(async (req, res) => {
@@ -234,6 +264,8 @@ export const uploadImages = asyncHandler(async (req, res) => {
   await audit(req, 'upload.image', 'Upload', null, { files: saved.map((x) => x.url) });
   created(res, saved);
 });
+
+export const mailStatus = asyncHandler(async (_req, res) => ok(res, await emailStatus()));
 
 export const uploadStatus = asyncHandler(async (_req, res) => ok(res, await storageStatus()));
 

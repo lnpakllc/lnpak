@@ -17,7 +17,7 @@ const services = [
   { title: BUSINESS_SETUP_SERVICE.title, serviceType: BUSINESS_SETUP_SERVICE.serviceType, icon: BUSINESS_SETUP_SERVICE.icon, shortDescription: BUSINESS_SETUP_SERVICE.shortDescription, features: BUSINESS_SETUP_SERVICE.features },
   { title: 'Religious & Spiritual Tours', serviceType: 'religious_tour', icon: 'Landmark', shortDescription: 'Ziyarat and spiritual journeys planned with care.', features: ['Group and family tours', 'Hotels near holy sites', 'Guided ziyarat'] },
   { title: 'Hajj & Umrah', serviceType: 'hajj_umrah', icon: 'Moon', image: '/images/tour-3.jpg', shortDescription: 'Complete Hajj and Umrah packages — visa, flights, hotels and transport.', features: ['Umrah visa processing', 'Flights and hotels', 'Ground transport', 'Ziyarat tours'] },
-  { title: 'Documentation Services', serviceType: 'documentation', icon: 'FileText', shortDescription: 'Complete assistance with attestation, translation and application documents.', features: ['Document checklists', 'Attestation guidance', 'Translation coordination', 'Form filling'] },
+  { title: 'Translation & Attestation', serviceType: 'documentation', icon: 'FileText', shortDescription: 'Complete assistance with attestation, translation and application documents.', features: ['Document checklists', 'Attestation guidance', 'Translation coordination', 'Form filling'] },
 ].map((s, i) => ({
   ...s,
   sortOrder: i,

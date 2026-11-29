@@ -7,7 +7,8 @@ import { Plus, Download, LayoutList, Columns3, Search, X, CalendarClock, Phone }
 import { api, get, getData, download } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { SERVICES, LEAD_STATUSES, PRIORITIES, DESTINATIONS, serviceLabel, statusMeta, fmtDate, timeAgo } from '../../lib/constants';
+import { useLeadTypes, optionsFor } from '../../lib/leadTypes';
+import { LEAD_STATUSES, PRIORITIES, DESTINATIONS, serviceLabel, statusMeta, fmtDate, timeAgo } from '../../lib/constants';
 import { Badge, Pagination, Skeleton, EmptyState, ErrorState, Modal, Field, Spinner } from '../../components/ui';
 import { PageHeader } from './AdminLayout';
 
@@ -18,6 +19,7 @@ export function useStaffOptions(enabled = true) {
 }
 
 function AddLeadModal({ open, onClose }) {
+  const leadTypes = useLeadTypes({ admin: true });
   const { can } = useAuth();
   const staff = useStaffOptions(open && can('leads:assign'));
   const toast = useToast();
@@ -40,7 +42,7 @@ function AddLeadModal({ open, onClose }) {
         <Field label="Phone *"><input className="input" {...register('phone', { required: true })} /></Field>
         <Field label="Email"><input className="input" type="email" {...register('email')} /></Field>
         <Field label="WhatsApp"><input className="input" {...register('whatsapp')} /></Field>
-        <Field label="Service"><select className="input" {...register('service')}>{SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+        <Field label="Service"><select className="input" {...register('service')}>{leadTypes.active.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
         <Field label="Destination"><input className="input" list="dest-list" {...register('destination')} /><datalist id="dest-list">{DESTINATIONS.map((d) => <option key={d} value={d} />)}</datalist></Field>
         <Field label="Source"><select className="input" {...register('source')}>{['walk-in', 'phone', 'whatsapp', 'facebook', 'instagram', 'referral', 'event', 'other'].map((s) => <option key={s}>{s}</option>)}</select></Field>
         <Field label="Priority"><select className="input" {...register('priority')}>{PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select></Field>
@@ -55,12 +57,13 @@ function AddLeadModal({ open, onClose }) {
 }
 
 function Filters({ filters, set, clear, staff }) {
+  const leadTypes = useLeadTypes({ admin: true });
   const active = FILTER_KEYS.filter((k) => filters[k]).length;
   return (
     <div className="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
       <label className="relative sm:col-span-2"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><input className="input pl-9" placeholder="Name, email, phone or ID" defaultValue={filters.q} key={filters.q} onKeyDown={(e) => e.key === 'Enter' && set('q', e.target.value)} onBlur={(e) => e.target.value !== (filters.q || '') && set('q', e.target.value)} aria-label="Search leads" /></label>
       <select className="input" value={filters.status || ''} onChange={(e) => set('status', e.target.value)} aria-label="Status"><option value="">All statuses</option>{LEAD_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
-      <select className="input" value={filters.service || ''} onChange={(e) => set('service', e.target.value)} aria-label="Service"><option value="">All services</option>{SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
+      <select className="input" value={filters.service || ''} onChange={(e) => set('service', e.target.value)} aria-label="Service"><option value="">All services</option>{leadTypes.all.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
       <select className="input" value={filters.destination || ''} onChange={(e) => set('destination', e.target.value)} aria-label="Destination"><option value="">All destinations</option>{DESTINATIONS.map((d) => <option key={d}>{d}</option>)}</select>
       {staff ? <select className="input" value={filters.assignedTo || ''} onChange={(e) => set('assignedTo', e.target.value)} aria-label="Assigned to"><option value="">Anyone</option><option value="unassigned">Unassigned</option>{staff.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}</select> : <select className="input" value={filters.priority || ''} onChange={(e) => set('priority', e.target.value)} aria-label="Priority"><option value="">Any priority</option>{PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select>}
       <input type="date" className="input" value={filters.from || ''} onChange={(e) => set('from', e.target.value)} aria-label="From date" title="From" />

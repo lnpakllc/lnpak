@@ -158,6 +158,18 @@ Without SMTP the system still works: invitation links are shown to staff in the 
 
 ---
 
+## Email, lead types and translations
+
+**Email (Gmail).** Staff welcome emails and the Lead Detail "Email" button send through one shared mailbox. Turn on 2-Step Verification for that Gmail account, create an *App Password*, then set on the API project in Vercel and redeploy:
+
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=officelnpak@gmail.com`, `SMTP_PASS=<16-character app password>`
+
+Check it at `/api/admin/email/status` (needs an admin login). Emails sent from a lead use the company mailbox with the staff member's address as Reply-To, so replies reach the right person.
+
+**Lead types.** Admin → Lead Types. Add, rename, hide or reorder types; they appear in the service editor and the Apply / Inquiry forms. Built-in types cannot be deleted, and a type that is in use can only be hidden.
+
+**Translations (English / Русский / 中文).** Fixed interface text lives in `client/src/lib/translations.js` and `translationsExtra.js`. Content written in the admin (services, tours, universities, FAQs, research cards …) has a *Translations* section at the bottom of each editor: fill Русский / 中文, and leave a field blank to show the English text. Images, slugs, prices and dates are shared across languages.
+
 ## 3. What is built (this phase)
 
 **Public website** — homepage following the provided design (header with contact bar, hero, quick inquiry,

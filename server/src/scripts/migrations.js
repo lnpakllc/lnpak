@@ -1,10 +1,10 @@
 // One-time content updates for an existing database. Each migration runs exactly once
 // (recorded in the "migrations" collection) the first time the API starts after a deploy.
 import mongoose from 'mongoose';
-import { Service, Country, TourPackage, Faq, Scholarship } from '../models/content.js';
+import { Service, Country, TourPackage, Faq, Scholarship, LeadType, ResearchService } from '../models/content.js';
 import { Setting } from '../models/system.js';
 import {
-  CONTACT_EMAIL, OFFICE_HOURS, ABOUT, BUSINESS_SETUP_SERVICE, NEW_COUNTRIES, COUNTRY_ORDER, HOMEPAGE_COUNTRIES, FOOTER_COUNTRIES,
+  LEAD_TYPE_DEFAULTS, LEGACY_LEAD_TYPES, RESEARCH_SERVICE_DEFAULTS, CONTACT_EMAIL, OFFICE_HOURS, ABOUT, BUSINESS_SETUP_SERVICE, NEW_COUNTRIES, COUNTRY_ORDER, HOMEPAGE_COUNTRIES, FOOTER_COUNTRIES,
 } from './contentDefaults.js';
 import { countryTemplate } from './seedData.js';
 
@@ -79,6 +79,36 @@ const MIGRATIONS = [
       // Government scholarships already labelled in the old free-text type get the new funding-source value.
       await Scholarship.updateMany({ fundingSource: { $in: [null, ''] }, scholarshipType: /government/i }, { $set: { fundingSource: 'government' } });
       await Scholarship.updateMany({ fundingSource: { $in: [null, ''] }, scholarshipType: /universit|institution/i }, { $set: { fundingSource: 'institution' } });
+    },
+  },
+  {
+    id: '2026-11-29-lead-types',
+    async up() {
+      // Lead types move from a fixed code list into the database so staff can manage them.
+      let order = 0;
+      for (const [value, title] of LEAD_TYPE_DEFAULTS) {
+        order += 10;
+        const existing = await LeadType.findOne({ value });
+        if (!existing) await LeadType.create({ value, title, isSystem: true, sortOrder: order });
+      }
+      for (const [value, title] of LEGACY_LEAD_TYPES) {
+        if (!(await LeadType.exists({ value }))) await LeadType.create({ value, title, isSystem: true, isPublished: false, sortOrder: 900 });
+      }
+      // "Documentation Services" is now called "Translation & Attestation" everywhere.
+      await LeadType.updateOne({ value: 'documentation', title: { $in: ['Documentation Services', 'Documentation'] } }, { $set: { title: 'Translation & Attestation' } });
+      await Service.updateMany({ serviceType: 'documentation', title: { $in: ['Documentation Services', 'Documentation'] } }, { $set: { title: 'Translation & Attestation' } });
+    },
+  },
+  {
+    id: '2026-11-29-research-services',
+    async up() {
+      // The six "How we can support you" cards become editable records with their own detail pages.
+      let order = 0;
+      for (const { slug, icon, en, ru, zh } of RESEARCH_SERVICE_DEFAULTS) {
+        order += 10;
+        if (await ResearchService.exists({ slug })) continue;
+        await ResearchService.create({ slug, icon, sortOrder: order, ...en, i18n: { ru, zh } });
+      }
     },
   },
 ];

@@ -1,5 +1,5 @@
 // Field definitions for every CMS section. ContentManager renders tables and forms from this.
-import { TOUR_CATEGORIES, FUNDING, FUNDING_SOURCES, TEACHING_LANGUAGES, TRANSPORT_TYPES, FAQ_PAGES, CURRENCIES, VISA_TYPES, SERVICES, money, fmtDate, fundingLabel, tourCategoryLabel } from '../../lib/constants';
+import { TOUR_CATEGORIES, FUNDING, FUNDING_SOURCES, TEACHING_LANGUAGES, TRANSPORT_TYPES, FAQ_PAGES, CURRENCIES, VISA_TYPES, serviceLabel, money, fmtDate, fundingLabel, tourCategoryLabel } from '../../lib/constants';
 
 const seo = { name: 'seo', label: 'SEO', type: 'group', fields: [
   { name: 'metaTitle', label: 'Meta title (max 70)', type: 'text', max: 70 },
@@ -18,12 +18,38 @@ const currencyOptions = CURRENCIES.map((c) => [c, c]);
 const feeText = (u) => (u.feeMode === 'text' ? u.feeText : u.feeMode === 'single' && u.tuitionFee != null ? money(u.tuitionFee, u.feeCurrency) : u.feeMode === 'range' && u.tuitionFee != null ? `${money(u.tuitionFee, u.feeCurrency)} – ${money(u.tuitionFeeMax, u.feeCurrency)}` : u.tuitionMin != null ? `From ${money(u.tuitionMin)}` : '—');
 
 export const CONTENT = {
-  services: {
-    title: 'Services', singular: 'Service', titleField: 'title', publicPath: '/services',
-    columns: [['title', 'Service'], ['serviceType', 'Lead type', (v) => SERVICES.find((s) => s.value === v)?.label]],
+  leadTypes: {
+    title: 'Lead Types', singular: 'Lead type', titleField: 'title',
+    columns: [['title', 'Name'], ['value', 'Key'], ['isSystem', 'Kind', (v) => (v ? 'Built-in' : 'Custom')]],
+    fields: [
+      { name: 'title', label: 'Name shown on forms and in the CRM', type: 'text', required: true, hint: 'e.g. "Student Accommodation". Renaming later never affects existing leads.' },
+      { name: 'isPublished', label: 'Active (offered on inquiry forms)', type: 'checkbox', default: true },
+      { name: 'sortOrder', label: 'Sort order', type: 'number', default: 0, hint: 'Lower numbers show first' },
+    ],
+  },
+  researchServices: {
+    title: 'Research Support', singular: 'Research service', titleField: 'title', publicPath: '/academic-research-support',
+    columns: [['title', 'Card title'], ['shortDescription', 'Card text']],
     fields: [
       { name: 'title', label: 'Title', type: 'text', required: true },
-      { name: 'serviceType', label: 'Lead type (used by the Apply form)', type: 'select', options: SERVICES.map((s) => [s.value, s.label]), required: true },
+      { name: 'icon', label: 'Icon', type: 'icon' },
+      { name: 'image', label: 'Image (optional, shown on the detail page header)', type: 'image' },
+      { name: 'shortDescription', label: 'Short description (shown on the card)', type: 'textarea', rows: 2, max: 300 },
+      { name: 'description', label: 'Full description (detail page)', type: 'textarea', rows: 6, hint: 'Blank line between paragraphs' },
+      { name: 'features', label: 'What is included', type: 'list' },
+      { name: 'process', label: 'How it works / routine (steps)', type: 'list' },
+      { name: 'documents', label: 'What to prepare', type: 'list' },
+      faqs,
+      ...publish,
+      seo,
+    ],
+  },
+  services: {
+    title: 'Services', singular: 'Service', titleField: 'title', publicPath: '/services',
+    columns: [['title', 'Service'], ['serviceType', 'Lead type', (v) => serviceLabel(v)]],
+    fields: [
+      { name: 'title', label: 'Title', type: 'text', required: true },
+      { name: 'serviceType', label: 'Lead type (used by the Apply form)', type: 'leadType', required: true, hint: 'Need a new one? Add it under Website → Lead Types, then pick it here.' },
       { name: 'icon', label: 'Icon', type: 'icon' },
       { name: 'image', label: 'Image', type: 'image' },
       { name: 'shortDescription', label: 'Short description (card)', type: 'textarea', rows: 2, max: 300 },

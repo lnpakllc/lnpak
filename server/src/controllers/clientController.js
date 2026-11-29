@@ -6,7 +6,7 @@ import { Lead } from '../models/Lead.js';
 import { User } from '../models/User.js';
 import { nextCode } from '../models/Counter.js';
 import { hasPermission } from '../middleware/auth.js';
-import { SERVICE_TYPES } from '../config/permissions.js';
+import { assertLeadType } from '../services/leadTypes.js';
 import { audit } from '../middleware/common.js';
 import { sendEmail, notifyUser } from '../services/notify.js';
 import { env } from '../config/env.js';
@@ -39,7 +39,7 @@ export const schemas = {
     address: z.string().trim().max(300).optional(),
   }),
   portalInquiry: z.object({
-    service: z.enum(SERVICE_TYPES),
+    service: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{2,60}$/, 'Please choose a valid service'),
     destination: z.string().trim().max(80).optional(),
     message: z.string().trim().min(5, 'Please describe what you need').max(4000),
   }),
@@ -152,6 +152,7 @@ export const portalUpdateProfile = asyncHandler(async (req, res) => {
 });
 
 export const portalInquiry = asyncHandler(async (req, res) => {
+  await assertLeadType(req.body.service);
   const client = await myClient(req);
   const lead = await Lead.create({
     code: await nextCode('LD'),

@@ -7,7 +7,8 @@ import { api, get, getData } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useSettings } from '../../hooks/useSettings';
-import { SERVICES, DESTINATIONS, serviceLabel, fmtDate, timeAgo, whatsappLink } from '../../lib/constants';
+import { useLeadTypes } from '../../lib/leadTypes';
+import { DESTINATIONS, serviceLabel, fmtDate, timeAgo, whatsappLink } from '../../lib/constants';
 import { PageLoader, Seo, Badge, EmptyState, Field, Spinner, Skeleton, ErrorState } from '../../components/ui';
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from '../auth/AuthPages';
 import { ChangePasswordForm } from '../admin/MiscPages';
@@ -129,6 +130,7 @@ function Inquiries() {
 }
 
 function NewInquiry() {
+  const leadTypes = useLeadTypes();
   const toast = useToast();
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -148,7 +150,7 @@ function NewInquiry() {
       <h1 className="text-2xl">New inquiry</h1>
       <p className="mb-5 mt-1 text-sm text-slate-500">Your consultant will reply by phone, WhatsApp or email.</p>
       <form onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
-        <Field label="Service"><select className="input" {...register('service')}>{SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+        <Field label="Service"><select className="input" {...register('service')}>{leadTypes.active.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
         <Field label="Destination"><select className="input" {...register('destination')}><option value="">—</option>{DESTINATIONS.map((d) => <option key={d}>{d}</option>)}</select></Field>
         <Field label="What do you need?" className="sm:col-span-2"><textarea rows={5} className="input" {...register('message', { required: true, minLength: 5 })} placeholder="Describe your plans, dates and any questions…" /></Field>
         {err && <p className="field-error sm:col-span-2">{err}</p>}

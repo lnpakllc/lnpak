@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, hashKey } from '@tanstack/react-query';
+import { getLang } from './lib/lang';
 import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -16,7 +17,8 @@ captureUtm();
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchOnWindowFocus: false, retry: (count, err) => err?.status >= 500 && count < 2 },
+    // Cached data is kept per language, so switching language shows that language's content (not stale English).
+    queries: { queryKeyHashFn: (key) => hashKey([...key, getLang()]), refetchOnWindowFocus: false, retry: (count, err) => err?.status >= 500 && count < 2 },
   },
 });
 

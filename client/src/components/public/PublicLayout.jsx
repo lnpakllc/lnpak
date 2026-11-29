@@ -6,6 +6,7 @@ import Footer from './Footer';
 import { useSettings } from '../../hooks/useSettings';
 import { whatsappLink } from '../../lib/constants';
 import { PageLoader } from '../ui';
+import { useI18n } from '../../context/I18nContext';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -35,14 +36,15 @@ export default function PublicLayout() {
 }
 
 export function PageHero({ eyebrow, title, subtitle, image, children }) {
+  const { t } = useI18n();
   return (
     <section className="relative overflow-hidden bg-navy-950 text-white">
       {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />}
       <div className="absolute inset-0 bg-gradient-to-r from-navy-950 via-navy-950/90 to-navy-900/60" />
       <div className="container-x relative py-14 sm:py-20">
-        {eyebrow && <p className="eyebrow mb-3 text-gold-500">{eyebrow}</p>}
-        <h1 className="max-w-3xl text-3xl text-white sm:text-4xl lg:text-5xl">{title}</h1>
-        {subtitle && <p className="mt-4 max-w-2xl text-base text-white/75 sm:text-lg">{subtitle}</p>}
+        {eyebrow && <p className="eyebrow mb-3 text-gold-500">{t(eyebrow)}</p>}
+        <h1 className="max-w-3xl text-3xl text-white sm:text-4xl lg:text-5xl">{t(title)}</h1>
+        {subtitle && <p className="mt-4 max-w-2xl text-base text-white/75 sm:text-lg">{t(subtitle)}</p>}
         {children}
       </div>
     </section>

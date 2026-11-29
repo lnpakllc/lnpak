@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DICTIONARIES, LANGUAGES } from '../lib/translations';
+import { setCurrentLang } from '../lib/lang';
 
 const KEY = 'lnpak-lang';
 const I18nContext = createContext({ lang: 'en', setLang: () => {}, t: (s) => s });
@@ -14,9 +15,10 @@ const read = () => {
 
 // Site language. `t('English text')` returns the translation, or the English text when none exists.
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState(read);
+  const [lang, setLangState] = useState(() => { const l = read(); setCurrentLang(l); return l; });
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((code) => {
+    setCurrentLang(code); // before the state change, so the data requests triggered by it already use the new language
     setLangState(code);
     try { localStorage.setItem(KEY, code); } catch { /* ignore */ }
   }, []);

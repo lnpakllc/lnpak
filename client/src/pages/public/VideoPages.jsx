@@ -5,11 +5,13 @@ import { get } from '../../lib/api';
 import { useSettings } from '../../hooks/useSettings';
 import { Seo, Skeleton, ErrorState, EmptyState, Pagination } from '../../components/ui';
 import { PageHero } from '../../components/public/PublicLayout';
+import { useI18n } from '../../context/I18nContext';
 import { VideoCard, VideoModal, useVideoPlayer } from '../../components/public/VideoPlayer';
 
 const TABS = [['', 'All'], ['video', 'Videos'], ['reel', 'Reels']];
 
 export function VideosPage() {
+  const { t } = useI18n();
   const s = useSettings();
   const [kind, setKind] = useState('');
   const [page, setPage] = useState(1);
@@ -28,10 +30,10 @@ export function VideosPage() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2" role="tablist">
             {TABS.map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setPage(1); }} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${kind === k ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-900 hover:bg-navy-100'}`}>{l}</button>
+              <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setPage(1); }} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${kind === k ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-900 hover:bg-navy-100'}`}>{t(l)}</button>
             ))}
           </div>
-          {channel && <a href={channel} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><Play className="h-4 w-4" />Subscribe on YouTube</a>}
+          {channel && <a href={channel} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><Play className="h-4 w-4" />{t('Subscribe on YouTube')}</a>}
         </div>
         {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64" />)}</div>
@@ -42,7 +44,7 @@ export function VideosPage() {
             </div>
             <Pagination meta={data.meta} onPage={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </>
-        ) : <EmptyState title="No videos yet" text="New videos and reels are added regularly. Please check back soon." />}
+        ) : <EmptyState title={t('No videos yet')} text={t('New videos and reels are added regularly. Please check back soon.')} />}
       </section>
       <VideoModal video={player.video} onClose={player.close} />
       <div className="pb-24" />

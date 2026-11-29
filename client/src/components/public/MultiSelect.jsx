@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import { useI18n } from '../../context/I18nContext';
 
 // Dropdown with checkboxes. Nothing ticked = "All". `value` is an array of the chosen option values.
 export default function MultiSelect({ label, options, value = [], onChange, allLabel = 'All' }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -10,12 +12,13 @@ export default function MultiSelect({ label, options, value = [], onChange, allL
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
-  const opts = options.map((o) => (Array.isArray(o) ? o : typeof o === 'object' ? [o.value, o.label] : [o, o]));
+  const opts = options.map((o) => (Array.isArray(o) ? o : typeof o === 'object' ? [o.value, o.label] : [o, o])).map(([k, l]) => [k, t(l)]);
+  allLabel = t(allLabel);
   const toggle = (v) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   const summary = !value.length ? allLabel : value.length <= 2 ? value.map((v) => opts.find(([k]) => k === v)?.[1] || v).join(', ') : `${value.length} selected`;
   return (
     <div className="relative" ref={ref}>
-      <span className="label">{label}</span>
+      <span className="label">{t(label)}</span>
       <button type="button" className="input flex items-center justify-between text-left" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
         <span className="truncate">{summary}</span><ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
       </button>

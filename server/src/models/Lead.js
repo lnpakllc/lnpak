@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { LEAD_STATUSES, SERVICE_TYPES } from '../config/permissions.js';
+import { LEAD_STATUSES } from '../config/permissions.js';
 
 const noteSchema = new mongoose.Schema(
   {
@@ -26,7 +26,7 @@ const leadSchema = new mongoose.Schema(
     phone: { type: String, trim: true, maxlength: 30, index: true },
     whatsapp: { type: String, trim: true, maxlength: 30 },
     country: { type: String, trim: true, maxlength: 80 }, // where the lead lives
-    service: { type: String, enum: SERVICE_TYPES, default: 'general', index: true },
+    service: { type: String, default: 'general', trim: true, maxlength: 60, index: true }, // a Lead Type slug (managed in Admin → Lead Types)
     destination: { type: String, trim: true, maxlength: 80, index: true },
     message: { type: String, maxlength: 4000 },
     formType: { type: String, maxlength: 60 }, // which website form was used

@@ -44,6 +44,7 @@ export const LEAD_STATUSES = [
   'documents_requested', 'converted', 'not_interested', 'lost',
 ];
 
+// Built-in lead types (slug values). Created once in the database; staff manage the live list under Admin → Lead Types.
 export const SERVICE_TYPES = [
   'study_visa', 'visit_visa', 'business_visa', 'work_permit', 'immigration', 'business_setup', 'tour_booking',
   'hajj_umrah', 'religious_tour', 'university_admission', 'medical_university', 'scholarship',

@@ -6,13 +6,15 @@ import { Lead } from '../models/Lead.js';
 import { Client } from '../models/Client.js';
 import { User } from '../models/User.js';
 import { nextCode } from '../models/Counter.js';
-import { LEAD_STATUSES, SERVICE_TYPES } from '../config/permissions.js';
+import { LEAD_STATUSES } from '../config/permissions.js';
+import { assertLeadType } from '../services/leadTypes.js';
 import { hasPermission } from '../middleware/auth.js';
 import { audit } from '../middleware/common.js';
-import { notifyAudience, notifyUser, sendEmail } from '../services/notify.js';
+import { notifyAudience, notifyUser, sendEmail, sendEmailDetailed, escapeHtml } from '../services/notify.js';
 import { env } from '../config/env.js';
 import { ApiError, asyncHandler, ok, created, getPaging, pageMeta, escapeRegex } from '../utils/http.js';
 
+const leadType = z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{2,60}$/, 'Please choose a valid service');
 const str = (max) => z.string().trim().max(max);
 const optStr = (max) => str(max).optional().or(z.literal('').transform(() => undefined));
 
@@ -23,7 +25,7 @@ export const schemas = {
     phone: str(30).min(7, 'Please enter a valid phone / WhatsApp number').regex(/^[+0-9 ()-]+$/, 'Phone can only contain digits, spaces and + - ( )'),
     whatsapp: optStr(30),
     country: optStr(80),
-    service: z.enum(SERVICE_TYPES).default('general'),
+    service: leadType.default('general'),
     destination: optStr(80),
     message: optStr(4000),
     formType: optStr(60),
@@ -40,7 +42,7 @@ export const schemas = {
     phone: str(30).min(7),
     whatsapp: optStr(30),
     country: optStr(80),
-    service: z.enum(SERVICE_TYPES).default('general'),
+    service: leadType.default('general'),
     destination: optStr(80),
     message: optStr(4000),
     source: str(60).default('walk-in'),
@@ -53,7 +55,7 @@ export const schemas = {
     phone: str(30).min(7).optional(),
     whatsapp: str(30).optional(),
     country: str(80).optional(),
-    service: z.enum(SERVICE_TYPES).optional(),
+    service: leadType.optional(),
     destination: str(80).optional(),
     status: z.enum(LEAD_STATUSES).optional(),
     priority: z.enum(['low', 'medium', 'high']).optional(),
@@ -62,6 +64,7 @@ export const schemas = {
     source: str(60).optional(),
   }),
   note: z.object({ text: str(4000).min(1, 'Note cannot be empty') }),
+  sendEmail: z.object({ subject: str(200).min(3, 'Please add a subject'), message: str(8000).min(5, 'Please write a message') }),
   convert: z.object({ createPortalAccess: z.boolean().default(true), assignedConsultant: z.string().regex(/^[a-f0-9]{24}$/).optional() }),
 };
 
@@ -83,7 +86,7 @@ function buildFilter(req) {
   const q = req.query;
   const f = { ...scope(req) };
   if (q.status && LEAD_STATUSES.includes(q.status)) f.status = q.status;
-  if (q.service && SERVICE_TYPES.includes(q.service)) f.service = q.service;
+  if (q.service && /^[a-z0-9_-]{2,60}$/.test(q.service)) f.service = q.service;
   if (q.priority && ['low', 'medium', 'high'].includes(q.priority)) f.priority = q.priority;
   if (q.destination) f.destination = new RegExp(`^${escapeRegex(q.destination)}$`, 'i');
   if (q.source) f.source = String(q.source).slice(0, 60);
@@ -115,6 +118,7 @@ export const publicCreate = asyncHandler(async (req, res) => {
   if (website || (startedAt && Date.now() - startedAt < 2500)) {
     return created(res, { code: 'RECEIVED', duplicate: false });
   }
+  await assertLeadType(data.service);
   const ipHash = crypto.createHash('sha256').update(`${req.ip}|${env.jwtSecret}`).digest('hex');
 
   // Duplicate protection: same email or phone for the same service within 24h → update existing lead.
@@ -188,6 +192,7 @@ export const getOne = asyncHandler(async (req, res) => {
 
 export const staffCreate = asyncHandler(async (req, res) => {
   const data = { ...req.body };
+  await assertLeadType(data.service);
   if (data.assignedTo && !hasPermission(req.user.permissions, 'leads:assign')) delete data.assignedTo;
   if (!data.assignedTo && !hasPermission(req.user.permissions, 'leads:read_all')) data.assignedTo = req.user._id; // keep it visible to its creator
   const lead = await Lead.create({
@@ -206,6 +211,7 @@ export const update = asyncHandler(async (req, res) => {
   const lead = await findScoped(req);
   const changes = req.body;
   const log = [];
+  if (changes.service && changes.service !== lead.service) await assertLeadType(changes.service);
 
   if ('assignedTo' in changes) {
     if (!hasPermission(req.user.permissions, 'leads:assign')) throw ApiError.forbidden('You cannot reassign leads');
@@ -244,6 +250,28 @@ export const addNote = asyncHandler(async (req, res) => {
   await lead.save();
   await lead.populate('notes.author', 'name');
   created(res, lead.notes[lead.notes.length - 1]);
+});
+
+// Staff email a lead from the CRM. It goes out from the company mailbox (SMTP_USER, e.g. officelnpak@gmail.com);
+// the staff member's own address is set as Reply-To so the lead's answer reaches them, and the email is logged on the lead.
+export const sendLeadEmail = asyncHandler(async (req, res) => {
+  const lead = await findScoped(req);
+  if (!lead.email) throw ApiError.badRequest('This lead has no email address');
+  const { subject, message } = req.body;
+  const signature = `\n\n--\n${req.user.name}\nLN PAK LLC`;
+  const result = await sendEmailDetailed({
+    to: lead.email,
+    subject,
+    text: `${message}${signature}`,
+    html: `<div style="font-family:Arial,sans-serif;line-height:1.55;color:#0f172a">${escapeHtml(message).replace(/\n/g, '<br>')}<p style="color:#64748b;margin-top:24px">${escapeHtml(req.user.name)}<br>LN PAK LLC</p></div>`,
+    replyTo: `${req.user.name} <${req.user.email}>`,
+  });
+  if (!result.sent) throw ApiError.badRequest(result.reason);
+  lead.activity.push({ action: 'email_sent', message: `Email sent to ${lead.email}: ${subject}`, by: req.user._id });
+  if (lead.status === 'new') { lead.status = 'contacted'; lead.activity.push({ action: 'status_changed', message: 'Status: New → Contacted (email sent)', by: req.user._id }); }
+  await lead.save();
+  await audit(req, 'lead.email', 'Lead', lead._id, { to: lead.email, subject });
+  ok(res, { sent: true, status: lead.status });
 });
 
 export const remove = asyncHandler(async (req, res) => {

@@ -1,7 +1,10 @@
 // Generic CMS controller: one implementation serves services, countries, tours, universities,
 // scholarships, testimonials and FAQs. Public routes only ever see published records.
 import mongoose from 'mongoose';
-import { Service, Country, TourPackage, University, Scholarship, Testimonial, Faq, FaqCategory, Video } from '../models/content.js';
+import { Service, Country, TourPackage, University, Scholarship, Testimonial, Faq, FaqCategory, Video, LeadType, ResearchService } from '../models/content.js';
+import { Lead } from '../models/Lead.js';
+import { invalidateLeadTypes } from '../services/leadTypes.js';
+import { localize, withI18nSelect } from '../utils/i18n.js';
 import { audit } from '../middleware/common.js';
 import { FAQ_PAGES } from '../config/options.js';
 import { ApiError, asyncHandler, ok, created, getPaging, pageMeta, escapeRegex } from '../utils/http.js';
@@ -105,6 +108,18 @@ export const CONTENT_TYPES = {
       ...(FAQ_PAGES.includes(q.page) && { pages: q.page }),
     }),
   },
+  researchServices: { Model: ResearchService, sort: { sortOrder: 1, title: 1 }, search: ['title', 'shortDescription'] },
+  leadTypes: {
+    Model: LeadType,
+    sort: { sortOrder: 1, title: 1 },
+    search: ['title', 'value'],
+    async inUse(item) { // a type that leads or services still use cannot be deleted (hide it instead)
+      if (item.isSystem) return 'Built-in lead types cannot be deleted. Hide it instead.';
+      if (await Lead.exists({ service: item.value })) return 'Leads already use this type. Hide it instead of deleting it.';
+      if (await Service.exists({ serviceType: item.value })) return 'A service uses this type. Change that service first, or hide this type.';
+      return null;
+    },
+  },
   faqCategories: { Model: FaqCategory, sort: { sortOrder: 1, name: 1 }, search: ['name'] },
 };
 
@@ -127,11 +142,11 @@ export const publicList = asyncHandler(async (req, res) => {
   const paging = getPaging(req.query, 12);
   const filter = { ...buildFilter(cfg, req.query), isPublished: true };
   const [items, total] = await Promise.all([
-    cfg.Model.find(filter).sort(cfg.sort).skip(paging.skip).limit(paging.limit).select(cfg.listSelect || '').lean(),
+    cfg.Model.find(filter).sort(cfg.sort).skip(paging.skip).limit(paging.limit).select(withI18nSelect(cfg.listSelect)).lean(),
     cfg.Model.countDocuments(filter),
   ]);
   res.set('Cache-Control', 'public, max-age=60');
-  ok(res, items, pageMeta(total, paging));
+  ok(res, items.map((it) => localize(it, req.query.lang)), pageMeta(total, paging));
 });
 
 // GET /api/content/:type/facets — distinct values used to fill search filters
@@ -154,12 +169,19 @@ export const publicGet = asyncHandler(async (req, res) => {
   const cfg = typeConfig(req);
   const item = await cfg.Model.findOne({ slug: String(req.params.slug).toLowerCase(), isPublished: true }).lean();
   if (!item) throw ApiError.notFound('Page not found');
-  ok(res, item);
+  res.set('Cache-Control', 'public, max-age=60');
+  ok(res, localize(item, req.query.lang));
 });
 
 // ---------- admin ----------
 const PROTECTED = ['_id', 'createdAt', 'updatedAt', '__v'];
 const clean = (body) => Object.fromEntries(Object.entries(body || {}).filter(([k]) => !PROTECTED.includes(k)));
+// A lead type's stable key and built-in flag are set by the system only.
+const cleanFor = (type, body) => {
+  const out = clean(body);
+  if (type === 'leadTypes') { delete out.isSystem; delete out.value; }
+  return out;
+};
 
 export const adminList = asyncHandler(async (req, res) => {
   const cfg = typeConfig(req);
@@ -184,7 +206,8 @@ export const adminGet = asyncHandler(async (req, res) => {
 
 export const adminCreate = asyncHandler(async (req, res) => {
   const cfg = typeConfig(req);
-  const item = await cfg.Model.create(clean(req.body));
+  const item = await cfg.Model.create(cleanFor(req.params.type, req.body));
+  if (req.params.type === 'leadTypes') invalidateLeadTypes();
   await audit(req, `${req.params.type}.create`, cfg.Model.modelName, item._id);
   created(res, item);
 });
@@ -194,8 +217,9 @@ export const adminUpdate = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) throw ApiError.notFound();
   const item = await cfg.Model.findById(req.params.id);
   if (!item) throw ApiError.notFound();
-  item.set(clean(req.body));
+  item.set(cleanFor(req.params.type, req.body));
   await item.save(); // save() runs validators and hooks (slug, computed fees)
+  if (req.params.type === 'leadTypes') invalidateLeadTypes();
   await audit(req, `${req.params.type}.update`, cfg.Model.modelName, item._id);
   ok(res, item);
 });
@@ -203,8 +227,13 @@ export const adminUpdate = asyncHandler(async (req, res) => {
 export const adminDelete = asyncHandler(async (req, res) => {
   const cfg = typeConfig(req);
   if (!mongoose.isValidObjectId(req.params.id)) throw ApiError.notFound();
+  const existing = await cfg.Model.findById(req.params.id);
+  if (!existing) throw ApiError.notFound();
+  const blocked = cfg.inUse && (await cfg.inUse(existing));
+  if (blocked) throw ApiError.badRequest(blocked);
   const item = await cfg.Model.findByIdAndDelete(req.params.id);
   if (!item) throw ApiError.notFound();
+  if (req.params.type === 'leadTypes') invalidateLeadTypes();
   await audit(req, `${req.params.type}.delete`, cfg.Model.modelName, item._id, { title: item.title || item.name });
   ok(res, { deleted: true });
 });
