@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { Service, Country, TourPackage, Faq, Scholarship, LeadType, ResearchService } from '../models/content.js';
 import { Setting } from '../models/system.js';
 import {
-  LEAD_TYPE_DEFAULTS, LEGACY_LEAD_TYPES, RESEARCH_SERVICE_DEFAULTS, CONTACT_EMAIL, OFFICE_HOURS, ABOUT, BUSINESS_SETUP_SERVICE, NEW_COUNTRIES, COUNTRY_ORDER, HOMEPAGE_COUNTRIES, FOOTER_COUNTRIES,
+  LEAD_TYPE_DEFAULTS, LEGACY_LEAD_TYPES, RESEARCH_SERVICE_DEFAULTS, RESEARCH_SERVICE_DEFAULTS_V2, CONTACT_EMAIL, OFFICE_HOURS, ABOUT, BUSINESS_SETUP_SERVICE, NEW_COUNTRIES, COUNTRY_ORDER, HOMEPAGE_COUNTRIES, FOOTER_COUNTRIES,
 } from './contentDefaults.js';
 import { countryTemplate } from './seedData.js';
 
@@ -105,6 +105,21 @@ const MIGRATIONS = [
       // The six "How we can support you" cards become editable records with their own detail pages.
       let order = 0;
       for (const { slug, icon, en, ru, zh } of RESEARCH_SERVICE_DEFAULTS) {
+        order += 10;
+        if (await ResearchService.exists({ slug })) continue;
+        await ResearchService.create({ slug, icon, sortOrder: order, ...en, i18n: { ru, zh } });
+      }
+    },
+  },
+  {
+    id: '2026-11-29-research-services-v2',
+    async up() {
+      // The research page was redesigned: replace the first six cards (only if nobody edited them) with the new ones.
+      for (const { slug, en } of RESEARCH_SERVICE_DEFAULTS) {
+        await ResearchService.deleteOne({ slug, title: en.title });
+      }
+      let order = 0;
+      for (const { slug, icon, en, ru, zh } of RESEARCH_SERVICE_DEFAULTS_V2) {
         order += 10;
         if (await ResearchService.exists({ slug })) continue;
         await ResearchService.create({ slug, icon, sortOrder: order, ...en, i18n: { ru, zh } });
