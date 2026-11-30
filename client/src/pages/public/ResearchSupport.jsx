@@ -10,6 +10,7 @@ import FaqSection from '../../components/public/FaqSection';
 import { useConsult } from '../../context/ConsultContext';
 import { FaqList, SidebarForm } from './ServicesPages';
 import NotFound from './NotFound';
+import { PageHero } from '../../components/public/PublicLayout';
 import { useI18n } from '../../context/I18nContext';
 import { COPY, HERO_CHECKS, LEVELS, WHO, MEDICAL, TOOLS, PROCESS, WHY, PARTNER_POINTS, INTEGRITY, pick } from './researchPageContent';
 
