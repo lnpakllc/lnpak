@@ -251,7 +251,8 @@ function TrField({ field: f, en, value, onChange }) {
   );
 }
 
-export function TranslationsEditor({ fields, values, i18n, onChange }) {
+export function TranslationsEditor({ fields, values, i18n, onChange, onAuto }) {
+  const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(() => TR_LANGS.some(([k]) => i18n?.[k] && Object.keys(i18n[k]).length));
   const [lang, setLang] = useState('ru');
   const tf = useMemo(() => translatableFields(fields), [fields]);
@@ -264,6 +265,12 @@ export function TranslationsEditor({ fields, values, i18n, onChange }) {
       </button>
       {open && (
         <div className="border-t border-slate-100 p-4">
+          {onAuto && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-navy-50 p-3 text-sm">
+              <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={async () => { setBusy(true); try { await onAuto(); } finally { setBusy(false); } }}>{busy ? 'Translating…' : 'Auto-translate blank fields'}</button>
+              <span className="text-slate-600">Fills only the empty fields in both languages. Please review, then save.</span>
+            </div>
+          )}
           <div className="mb-4 flex gap-2">{TR_LANGS.map(([k, l]) => <button type="button" key={k} onClick={() => setLang(k)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${lang === k ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-700'}`}>{l}</button>)}</div>
           <div className="grid gap-4 sm:grid-cols-2">
             {tf.map((f) => <TrField key={`${lang}-${f.name}`} field={f} en={values[f.name]} value={i18n?.[lang]?.[f.name]} onChange={(v) => onChange({ ...(i18n || {}), [lang]: { ...(i18n?.[lang] || {}), [f.name]: v } })} />)}

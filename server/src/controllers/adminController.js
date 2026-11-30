@@ -10,6 +10,7 @@ import { invalidateRoleCache } from '../middleware/auth.js';
 import { audit } from '../middleware/common.js';
 import { sendEmailDetailed, escapeHtml, emailStatus } from '../services/notify.js';
 import { env } from '../config/env.js';
+import { localize } from '../utils/i18n.js';
 import { savePublicImage, storageStatus } from '../services/storage.js';
 import { ApiError, asyncHandler, ok, created, getPaging, pageMeta, escapeRegex } from '../utils/http.js';
 
@@ -187,9 +188,11 @@ export async function getSettingsDoc() {
   return (await Setting.findOne({ key: 'site' })) || Setting.create({ key: 'site' });
 }
 
-export const publicSettings = asyncHandler(async (_req, res) => {
+export const publicSettings = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=60');
-  ok(res, await getSettingsDoc());
+  const doc = await getSettingsDoc();
+  // Visitors reading Russian or Chinese get the translated texts; the admin screens never ask for a language.
+  ok(res, req.query.lang ? localize(doc.toObject(), req.query.lang) : doc);
 });
 
 export const updateSettings = asyncHandler(async (req, res) => {

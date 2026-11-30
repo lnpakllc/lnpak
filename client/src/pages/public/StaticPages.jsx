@@ -82,7 +82,7 @@ export function ContactPage() {
                         <p className="font-semibold text-navy-900">{o.name || `${t('Office')} ${i + 1}`}</p>
                         {o.address && <p className="mt-0.5 text-sm text-slate-600">{o.address}</p>}
                         {o.phone && <a href={`tel:${o.phone.replace(/\s/g, '')}`} className="mt-0.5 block text-sm text-slate-600 hover:text-navy-900">{o.phone}</a>}
-                        {o.mapUrl && <a href={o.mapUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-sm font-semibold text-navy-900 underline underline-offset-2">View on map</a>}
+                        {o.mapUrl && <a href={o.mapUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-sm font-semibold text-navy-900 underline underline-offset-2">{t('View on map')}</a>}
                       </div>
                     </div>
                   </div>

@@ -4,6 +4,7 @@ import { validate, authLimiter, formLimiter, imageUpload } from '../middleware/c
 import * as auth from '../controllers/authController.js';
 import * as leads from '../controllers/leadController.js';
 import * as content from '../controllers/contentController.js';
+import * as translate from '../controllers/translateController.js';
 import * as admin from '../controllers/adminController.js';
 import * as clients from '../controllers/clientController.js';
 import { stats } from '../controllers/dashboardController.js';
@@ -84,6 +85,9 @@ r.post('/admin/roles', can('roles:manage'), validate(admin.schemas.role), admin.
 r.put('/admin/roles/:id', can('roles:manage'), validate(admin.schemas.role), admin.updateRole);
 r.delete('/admin/roles/:id', can('roles:manage'), admin.deleteRole);
 r.put('/admin/settings', can('settings:manage'), admin.updateSettings);
+r.get('/admin/translate/status', can('content:manage', 'settings:manage'), translate.translateStatus);
+r.post('/admin/translate/record', can('content:manage', 'settings:manage'), translate.translateRecord);
+r.post('/admin/translate/batch', can('settings:manage'), translate.translateBatch);
 r.get('/admin/newsletter', can('newsletter:manage'), admin.listSubscribers);
 r.patch('/admin/newsletter/:id', can('newsletter:manage'), admin.setSubscriberStatus);
 r.delete('/admin/newsletter/:id', can('newsletter:manage'), admin.deleteSubscriber);

@@ -122,6 +122,9 @@ const T = [
   ['Office', 'Офис', '办公室'], ['Head Office', 'Главный офис', '总部'], ['Send us a message', 'Отправьте нам сообщение', '给我们留言'], ['We reply within one working day.', 'Мы отвечаем в течение одного рабочего дня.', '我们将在一个工作日内回复。'],
   ['Send Message', 'Отправить сообщение', '发送消息'], ['This page is being updated.', 'Эта страница обновляется.', '本页面正在更新。'], ['Call us', 'Позвоните нам', '致电我们'], ['WhatsApp', 'WhatsApp', 'WhatsApp'], ['Office hours', 'Часы работы', '办公时间'],
   ['Refund Policy', 'Политика возврата', '退款政策'], ['About Us', 'О нас', '关于我们'], ['Page not found', 'Страница не найдена', '页面未找到'],
+  ['View on map', 'Показать на карте', '在地图上查看'], ['Reel', 'Рилс', '短视频'], ['Close', 'Закрыть', '关闭'], ['Close video', 'Закрыть видео', '关闭视频'], ['Play', 'Воспроизвести', '播放'],
+  ['Chat with us on WhatsApp', 'Написать нам в WhatsApp', '通过 WhatsApp 联系我们'], ['Visa Destination Explorer', 'Визовые направления', '签证目的地探索'], ['Visa Destinations', 'Визовые направления', '签证目的地'],
+  ['Skip to content', 'Перейти к содержимому', '跳到主要内容'],
   // Misc
   ['Up to $3,000', 'До $3,000', '最高 $3,000'], ['Any scholarship option', 'Любой вариант стипендии', '任何奖学金选项'], ['Not yet passed', 'Срок ещё не истёк', '尚未截止'], ['Within 90 days', 'В течение 90 дней', '90 天内'],
   ['Degree level', 'Уровень образования', '学位层次'], ['Scholarship type', 'Тип стипендии', '奖学金类型'], ['Funding source', 'Источник финансирования', '资助来源'], ['Scholarship funding', 'Финансирование стипендии', '奖学金资助'],

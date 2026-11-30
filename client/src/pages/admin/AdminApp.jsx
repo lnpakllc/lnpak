@@ -14,6 +14,7 @@ const ContentManager = lazy(() => import('./ContentManager'));
 const StaffPage = lazy(() => import('./TeamPages').then((m) => ({ default: m.StaffPage })));
 const RolesPage = lazy(() => import('./TeamPages').then((m) => ({ default: m.RolesPage })));
 const SettingsPage = lazy(() => import('./SettingsPage'));
+const TranslatePage = lazy(() => import('./TranslatePage'));
 const NewsletterPage = lazy(() => import('./MiscPages').then((m) => ({ default: m.NewsletterPage })));
 const AuditPage = lazy(() => import('./MiscPages').then((m) => ({ default: m.AuditPage })));
 const ProfilePage = lazy(() => import('./MiscPages').then((m) => ({ default: m.ProfilePage })));
@@ -55,6 +56,7 @@ export default function AdminApp() {
           <Route path="staff" element={<Guard perm="staff:manage"><StaffPage /></Guard>} />
           <Route path="roles" element={<Guard perm={['roles:manage', 'staff:manage']}><RolesPage /></Guard>} />
           <Route path="settings" element={<Guard perm="settings:manage"><SettingsPage /></Guard>} />
+          <Route path="translations" element={<Guard perm="settings:manage"><TranslatePage /></Guard>} />
           <Route path="audit" element={<Guard perm="audit:view"><AuditPage /></Guard>} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />

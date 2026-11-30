@@ -67,6 +67,13 @@ export const env = {
     // Gmail only sends as the account that signs in, so default to that address when SMTP_USER is set.
     from: process.env.MAIL_FROM || (process.env.SMTP_USER ? `LN PAK LLC <${process.env.SMTP_USER}>` : 'LN PAK LLC <no-reply@lnpak.com>'),
   },
+  // Automatic translation of the website content (Admin → Translations). DeepL is used when its key is set,
+  // otherwise Claude (Anthropic API). Without either key the admin writes the translations by hand.
+  translate: {
+    deeplKey: process.env.DEEPL_API_KEY,
+    anthropicKey: process.env.ANTHROPIC_API_KEY,
+    model: process.env.TRANSLATE_MODEL || 'claude-haiku-5-5',
+  },
   adminNotifyEmail: process.env.ADMIN_NOTIFY_EMAIL,
   // Secret needed once on /admin/setup to create the first Super Admin from the browser.
   setupKey: process.env.SETUP_KEY,

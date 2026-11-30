@@ -16,17 +16,18 @@ function ScrollToTop() {
 
 export default function PublicLayout() {
   const s = useSettings();
+  const { t } = useI18n();
   return (
     <div className="flex min-h-screen flex-col">
       <ScrollToTop />
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-white focus:px-3 focus:py-2">{t('Skip to content')}</a>
       <Header />
       <main id="main" className="flex-1">
         <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
       </main>
       <Footer />
       {s.contact?.whatsapp && (
-        <a href={whatsappLink(s.contact.whatsapp)} target="_blank" rel="noreferrer" aria-label="Chat with us on WhatsApp"
+        <a href={whatsappLink(s.contact.whatsapp)} target="_blank" rel="noreferrer" aria-label={t('Chat with us on WhatsApp')}
           className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lift transition hover:scale-105 hover:bg-emerald-600">
           <MessageCircle className="h-7 w-7" />
         </a>

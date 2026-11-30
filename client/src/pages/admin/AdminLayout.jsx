@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Users, UserCheck, Briefcase, Globe2, Plane, GraduationCap, Award, MessageSquareQuote, HelpCircle, Video, Mail, BookOpen, Tags,
+  LayoutDashboard, Users, UserCheck, Briefcase, Globe2, Plane, GraduationCap, Award, MessageSquareQuote, HelpCircle, Video, Mail, BookOpen, Tags, Languages,
   UserCog, ShieldCheck, Settings, ScrollText, Bell, Search, Menu, ChevronsLeft, LogOut, UserCircle2, ExternalLink, ChevronRight,
 } from 'lucide-react';
 import { api, get } from '../../lib/api';
@@ -30,6 +30,7 @@ const MENU = [
     ['/admin/content/faqs', 'FAQs', HelpCircle, 'content:manage'],
     ['/admin/content/faqCategories', 'FAQ Sections', HelpCircle, 'content:manage'],
     ['/admin/newsletter', 'Newsletter', Mail, 'newsletter:manage'],
+    ['/admin/translations', 'Translations', Languages, 'settings:manage'],
     ['/admin/settings', 'Site Settings', Settings, 'settings:manage'],
   ] },
   { group: 'Team', items: [

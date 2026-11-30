@@ -168,6 +168,8 @@ Check it at `/api/admin/email/status` (needs an admin login). Emails sent from a
 
 **Lead types.** Admin → Lead Types. Add, rename, hide or reorder types; they appear in the service editor and the Apply / Inquiry forms. Built-in types cannot be deleted, and a type that is in use can only be hidden.
 
+**Automatic translation.** Add `DEEPL_API_KEY` (free plan at deepl.com/pro-api) to the API project in Vercel and redeploy. Then Admin → Translations → *Translate everything* fills the Russian and Chinese text of the whole website (services, countries, tours, universities, scholarships, FAQs, settings). Each editor also has an *Auto-translate blank fields* button. Texts written by hand are never overwritten unless you choose *Re-translate all*.
+
 **Translations (English / Русский / 中文).** Fixed interface text lives in `client/src/lib/translations.js` and `translationsExtra.js`. Content written in the admin (services, tours, universities, FAQs, research cards …) has a *Translations* section at the bottom of each editor: fill Русский / 中文, and leave a field blank to show the English text. Images, slugs, prices and dates are shared across languages.
 
 ## 3. What is built (this phase)

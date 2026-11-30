@@ -54,6 +54,7 @@ export const Setting = mongoose.model(
   new Schema(
     {
       key: { type: String, default: 'site', unique: true },
+      i18n: { type: Schema.Types.Mixed, default: undefined }, // Russian / Chinese versions of the texts below
       contact: {
         email: String,
         phone: String,

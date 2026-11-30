@@ -16,6 +16,13 @@ function Editor({ type, cfg, item, onClose }) {
   const [i18n, setI18n] = useState(() => item?.i18n || {});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const autoTranslate = async () => {
+    try {
+      const r = (await api.post('/admin/translate/record', { values: prepare(cfg.fields, values), i18n })).data.data;
+      setI18n(r.i18n);
+      toast(r.complete ? 'Translated. Please review, then save.' : 'Partly translated. Press the button again to continue.');
+    } catch (ex) { toast(ex.message, 'error'); }
+  };
   const save = async (e) => {
     e.preventDefault();
     setErr('');
@@ -37,7 +44,7 @@ function Editor({ type, cfg, item, onClose }) {
     <Modal open onClose={onClose} title={item?._id ? `Edit ${cfg.singular.toLowerCase()}` : `New ${cfg.singular.toLowerCase()}`} size="max-w-3xl">
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         {cfg.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => <FormField key={f.name} field={f} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
-        <TranslationsEditor fields={cfg.fields} values={values} i18n={i18n} onChange={setI18n} />
+        <TranslationsEditor fields={cfg.fields} values={values} i18n={i18n} onChange={setI18n} onAuto={autoTranslate} />
         {err && <p className="field-error sm:col-span-2" role="alert">{err}</p>}
         <div className="sticky bottom-0 -mx-6 -mb-5 flex justify-end gap-2 border-t border-slate-100 bg-white px-6 py-4 sm:col-span-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

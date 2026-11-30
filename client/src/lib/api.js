@@ -26,7 +26,9 @@ api.interceptors.response.use(
 export async function get(url, params) {
   // Public content comes back in the visitor's language (admin-written translations; English when none exist).
   const lang = getLang();
-  const withLang = lang !== 'en' && url.startsWith('/content/') ? { ...params, lang } : params;
+  // Never in the admin area: staff always edit the English originals.
+  const inAdmin = typeof window !== 'undefined' && /^\/(admin|portal)/.test(window.location.pathname);
+  const withLang = lang !== 'en' && !inAdmin && (url.startsWith('/content/') || url === '/settings/public') ? { ...params, lang } : params;
   const r = await api.get(url, { params: withLang });
   return { data: r.data.data, meta: r.data.meta };
 }
