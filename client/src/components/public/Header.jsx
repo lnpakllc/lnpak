@@ -17,7 +17,7 @@ export const NAV = [
     children: [
       ['/services/study-visa', 'Study Visa'], ['/services/visit-visa', 'Visit Visa'], ['/services/business-visa', 'Business Visa'],
       ['/services/work-permit', 'Work Permit'], ['/services/business-setup-and-relocation', 'Business Setup & Relocation'], ['/services/hajj-and-umrah', 'Hajj & Umrah'],
-      ['/services/documentation-services', 'Translation & Attestation'], ['/services', 'All services →'],
+      ['/services/translation-and-attestation', 'Translation & Attestation'], ['/services', 'All services →'],
     ],
   },
   { to: '/tours', label: 'Travel & Tourism' },

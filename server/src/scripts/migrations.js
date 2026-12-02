@@ -126,6 +126,17 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    id: '2026-12-03-fix-documentation-slug',
+    async up() {
+      // The Translation & Attestation service ended up with a pasted URL as its slug, so the menu link 404'd.
+      const svc = await Service.findOne({ serviceType: 'documentation' });
+      if (svc && svc.slug !== 'translation-and-attestation'
+        && !(await Service.exists({ slug: 'translation-and-attestation', _id: { $ne: svc._id } }))) {
+        await Service.updateOne({ _id: svc._id }, { $set: { slug: 'translation-and-attestation' } });
+      }
+    },
+  },
 ];
 
 const Migration = mongoose.models.Migration
