@@ -164,6 +164,7 @@ export function TourDetail() {
           </div>
         </div>
         <SidebarForm
+          attachments={tour.attachments}
           title={t('Book this package')}
           service={['umrah', 'hajj'].includes(tour.category) ? 'hajj_umrah' : 'tour_booking'}
           destination={tour.destination}

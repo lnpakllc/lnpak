@@ -59,6 +59,16 @@ export const imageUpload = multer({
   },
 });
 
+// One PDF at a time (Vercel limits request bodies to about 4.5 MB).
+export const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: Math.min(env.maxUploadMb, 4) * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'application/pdf') return cb(null, true);
+    cb(ApiError.badRequest('Only PDF files are allowed'));
+  },
+});
+
 // ---------- audit ----------
 export async function audit(req, action, entity, entityId, details) {
   try {

@@ -11,7 +11,8 @@ import { audit } from '../middleware/common.js';
 import { sendEmailDetailed, escapeHtml, emailStatus } from '../services/notify.js';
 import { env } from '../config/env.js';
 import { localize } from '../utils/i18n.js';
-import { savePublicImage, storageStatus } from '../services/storage.js';
+import { savePublicImage, savePublicPdf, storageStatus } from '../services/storage.js';
+import { LeadType } from '../models/content.js';
 import { ApiError, asyncHandler, ok, created, getPaging, pageMeta, escapeRegex } from '../utils/http.js';
 
 const pw = z.string().min(8, 'Password must be at least 8 characters').max(100).regex(/[A-Za-z]/, 'Password needs a letter').regex(/[0-9]/, 'Password needs a number');
@@ -266,6 +267,19 @@ export const uploadImages = asyncHandler(async (req, res) => {
   for (const f of files) saved.push(await savePublicImage(f));
   await audit(req, 'upload.image', 'Upload', null, { files: saved.map((x) => x.url) });
   created(res, saved);
+});
+
+export const uploadPdf = asyncHandler(async (req, res) => {
+  if (!req.file) throw ApiError.badRequest('No PDF received');
+  const saved = await savePublicPdf(req.file);
+  await audit(req, 'upload.pdf', 'Upload', null, { file: saved.url });
+  created(res, { ...saved, name: req.file.originalname });
+});
+
+// Every staff member needs the lead type names to read leads, so this does not require content permissions.
+export const leadTypesForStaff = asyncHandler(async (_req, res) => {
+  const rows = await LeadType.find().sort({ sortOrder: 1, title: 1 }).select('title value isPublished').lean();
+  ok(res, rows);
 });
 
 export const mailStatus = asyncHandler(async (_req, res) => ok(res, await emailStatus()));

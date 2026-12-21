@@ -92,6 +92,7 @@ export function DestinationDetail() {
           {c.faqs?.length > 0 && <div><h2 className="mb-4 text-xl">{t('Frequently asked questions')}</h2><FaqList faqs={c.faqs} /></div>}
         </div>
         <SidebarForm
+          attachments={c.attachments}
           title={`${c.name} ${t('visa inquiry')}`}
           service={v?.type || 'visit_visa'}
           destination={c.name}

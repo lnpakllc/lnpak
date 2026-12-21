@@ -46,6 +46,53 @@ export async function savePublicImage(file) {
   return { url: `/uploads/public/${name}`, size: file.size };
 }
 
+// PDF documents (rules, prices, guides) that visitors can open or download from a service page.
+export const PDF_MAX_MB = 4; // Vercel accepts request bodies up to 4.5 MB
+const slugName = (n) => String(n || 'document').replace(/\.pdf$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'document';
+
+export async function savePublicPdf(file) {
+  if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    const err = new Error('This file is not a valid PDF');
+    err.status = 400;
+    throw err;
+  }
+  const name = `${slugName(file.originalname)}-${crypto.randomBytes(4).toString('hex')}.pdf`;
+
+  if (env.cloudinaryUrl) {
+    const cloudinary = await cloudinaryClient();
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: 'lnpak/documents', resource_type: 'raw', public_id: name, overwrite: false, use_filename: false },
+        (err, res) => {
+          if (err) {
+            const e = new Error(`PDF upload failed: ${err.message}`);
+            e.status = [401, 403].includes(err.http_code) ? 503 : 502;
+            return reject(e);
+          }
+          resolve(res);
+        },
+      );
+      stream.end(file.buffer);
+    });
+    return { url: result.secure_url, size: result.bytes };
+  }
+
+  if (env.blobToken) {
+    const { put } = await import('@vercel/blob');
+    const blob = await put(`documents/${name}`, file.buffer, { access: 'public', contentType: 'application/pdf', token: env.blobToken });
+    return { url: blob.url, size: file.size };
+  }
+
+  if (env.isVercel) {
+    const err = new Error('File storage is not set up. Add CLOUDINARY_URL (or connect a Vercel Blob store) in the API project settings and redeploy.');
+    err.status = 503;
+    throw err;
+  }
+  await fs.mkdir(PUBLIC_UPLOAD_DIR, { recursive: true });
+  await fs.writeFile(path.join(PUBLIC_UPLOAD_DIR, name), file.buffer);
+  return { url: `/uploads/public/${name}`, size: file.size };
+}
+
 // ---------- Cloudinary ----------
 const setupError = (msg) => Object.assign(new Error(msg), { status: 503 });
 

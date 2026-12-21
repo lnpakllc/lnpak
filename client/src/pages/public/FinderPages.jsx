@@ -131,7 +131,7 @@ export function UniversityDetail() {
           {u.deadlines && <div><h2 className="mb-2 text-lg">{t('Application deadlines')}</h2><p className="flex gap-2 text-slate-600"><CalendarDays className="h-5 w-5 shrink-0 text-navy-700" />{u.deadlines}</p></div>}
           <Link to="/education-scholarships?tab=universities" className="btn-outline">← {t('Back to university finder')}</Link>
         </div>
-        <SidebarForm title={t('Request admission assistance')} service={u.isMedical ? 'medical_university' : 'university_admission'} destination={u.country} showService={false} showDestination={false} formType="university_inquiry" reference={{ kind: 'university', title: u.name, slug: u.slug }} submitLabel={t('Request Admission Help')} messagePlaceholder={t('Your qualification, marks and preferred intake…')} />
+        <SidebarForm attachments={u.attachments} title={t('Request admission assistance')} service={u.isMedical ? 'medical_university' : 'university_admission'} destination={u.country} showService={false} showDestination={false} formType="university_inquiry" reference={{ kind: 'university', title: u.name, slug: u.slug }} submitLabel={t('Request Admission Help')} messagePlaceholder={t('Your qualification, marks and preferred intake…')} />
       </section>
       <div className="pb-24" />
     </>
@@ -213,7 +213,7 @@ export function ScholarshipDetail() {
             <Link to="/education-scholarships?tab=scholarships" className="btn-ghost">← {t('All scholarships')}</Link>
           </div>
         </div>
-        <SidebarForm title={t('Apply through LN PAK')} service="scholarship" destination={s.country} showService={false} showDestination={false} formType="scholarship_inquiry" reference={{ kind: 'scholarship', title: s.title, slug: s.slug }} submitLabel={t('Apply Through LN PAK')} messagePlaceholder={t('Your degree, CGPA / marks and intended field…')} />
+        <SidebarForm attachments={s.attachments} title={t('Apply through LN PAK')} service="scholarship" destination={s.country} showService={false} showDestination={false} formType="scholarship_inquiry" reference={{ kind: 'scholarship', title: s.title, slug: s.slug }} submitLabel={t('Apply Through LN PAK')} messagePlaceholder={t('Your degree, CGPA / marks and intended field…')} />
       </section>
       <div className="pb-24" />
     </>

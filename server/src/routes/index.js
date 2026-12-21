@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, optionalAuth, requireStaff, requireClient, requirePermission } from '../middleware/auth.js';
-import { validate, authLimiter, formLimiter, imageUpload } from '../middleware/common.js';
+import { validate, authLimiter, formLimiter, imageUpload, pdfUpload } from '../middleware/common.js';
 import * as auth from '../controllers/authController.js';
 import * as leads from '../controllers/leadController.js';
 import * as content from '../controllers/contentController.js';
@@ -73,6 +73,8 @@ r.patch('/admin/content/:type/:id', can('content:manage'), content.adminUpdate);
 r.delete('/admin/content/:type/:id', can('content:manage'), content.adminDelete);
 r.get('/admin/email/status', can('settings:manage'), admin.mailStatus);
 r.get('/admin/uploads/status', can('content:manage', 'settings:manage'), admin.uploadStatus);
+r.post('/admin/uploads/pdf', can('content:manage'), pdfUpload.single('file'), admin.uploadPdf);
+r.get('/admin/lead-types', staff, admin.leadTypesForStaff);
 r.post('/admin/uploads/images', can('content:manage', 'settings:manage'), imageUpload.array('images', 10), admin.uploadImages);
 
 // ---------- admin: staff, roles, settings, newsletter, notifications, audit ----------

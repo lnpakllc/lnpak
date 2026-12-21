@@ -245,7 +245,7 @@ export function ResearchDetail() {
           {s.faqs?.length > 0 && <div><h2 className="mb-4 text-xl">{t('Frequently asked questions')}</h2><FaqList faqs={s.faqs} /></div>}
           <Link to="/academic-research-support" className="inline-flex items-center gap-2 font-semibold text-navy-700 hover:underline">{t('All research & professional support')} <ArrowRight className="h-4 w-4" /></Link>
         </div>
-        <SidebarForm title={t('Request this support')} service="research_support" formType={`research_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel={t('Send Request')} />
+        <SidebarForm attachments={s.attachments} title={t('Request this support')} service="research_support" formType={`research_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel={t('Send Request')} />
       </section>
     </>
   );
