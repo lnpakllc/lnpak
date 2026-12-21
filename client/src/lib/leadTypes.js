@@ -8,20 +8,22 @@ const BUILT_IN = SERVICES.map((s) => ({ ...s, active: true }));
 
 // admin: also returns hidden types (staff still need them to read old leads).
 export function useLeadTypes({ admin = false } = {}) {
-  const { data, isPending } = useQuery({
+  const { data, isPending: pending, isError } = useQuery({
     queryKey: ['lead-types', admin ? 'admin' : 'public'],
     queryFn: async () => {
-      const rows = (await get(admin ? '/admin/content/leadTypes' : '/content/leadTypes', { limit: 100 })).data;
+      const rows = (await get(admin ? '/admin/lead-types' : '/content/leadTypes', { limit: 100 })).data;
       const list = rows.map((r) => ({ value: r.value, label: r.title, active: r.isPublished !== false }));
       if (admin) registerLeadTypes(list);
       return list;
     },
     staleTime: 60 * 1000,
+    retryOnMount: false, // a failed load must never flip the admin pages back to a spinner; the built-in names are used instead
   });
   return useMemo(() => {
     const all = data?.length ? data : BUILT_IN;
+    const isPending = pending && !isError; // never block the admin pages on a failed request
     return { all, active: all.filter((t) => t.active), isPending };
-  }, [data, isPending]);
+  }, [data, pending, isError]);
 }
 
 // The active types plus the one a record already has, even if that type is now hidden.

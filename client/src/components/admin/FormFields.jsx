@@ -1,8 +1,8 @@
 // Config-driven form fields for the CMS (text, lists, images, repeaters …).
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, Upload, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Upload, X, ChevronUp, ChevronDown, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { api, get } from '../../lib/api';
+import { api, get, assetUrl } from '../../lib/api';
 import FormattedText from '../FormattedText';
 import { useToast } from '../../context/ToastContext';
 import { Field, Img, Spinner, ICONS, Icon } from '../ui';
@@ -61,6 +61,45 @@ function ImageInput({ value, onChange, multiple }) {
   );
 }
 
+export async function uploadPdf(file) {
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) throw new Error('Please choose a PDF file.');
+  if (file.size > MAX_MB * 1024 * 1024) throw new Error(`${file.name} is larger than ${MAX_MB} MB. Please compress it and try again.`);
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await api.post('/admin/uploads/pdf', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 });
+  return r.data.data;
+}
+
+function PdfInput({ value, onChange, onName }) {
+  const toast = useToast();
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState('');
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try { const saved = await uploadPdf(file); onChange(saved.url); onName?.(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ')); } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); e.target.value = ''; }
+  };
+  return (
+    <div>
+      {value && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+          <FileText className="h-4 w-4 shrink-0 text-rose-600" />
+          <a href={assetUrl(value)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-navy-700 hover:underline">{decodeURIComponent(value.split('/').pop() || value)}</a>
+          <button type="button" onClick={() => onChange('')} className="rounded-full bg-rose-600 p-0.5 text-white" aria-label="Remove PDF"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-outline btn-sm" onClick={() => ref.current?.click()} disabled={busy}>{busy ? <Spinner className="h-4 w-4" /> : <Upload className="h-4 w-4" />}Upload PDF</button>
+        <input ref={ref} type="file" accept="application/pdf,.pdf" className="hidden" onChange={pick} />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="…or paste a PDF link" className="input min-w-0 flex-1 py-1.5 text-xs" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (url.trim()) { onChange(url.trim()); setUrl(''); } } }} />
+        {url && <button type="button" className="btn-ghost btn-sm" onClick={() => { onChange(url.trim()); setUrl(''); }}>Add</button>}
+      </div>
+    </div>
+  );
+}
+
 function Repeater({ field, value = [], onChange }) {
   const blank = () => Object.fromEntries(field.fields.map((f) => [f.name, f.default ?? (f.type === 'list' ? [] : '')]));
   const set = (i, k, v) => onChange(value.map((row, j) => (j === i ? { ...row, [k]: v } : row)));
@@ -77,7 +116,7 @@ function Repeater({ field, value = [], onChange }) {
               <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="rounded p-1 text-rose-600 hover:bg-white" aria-label="Remove"><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">{field.fields.filter((f) => !f.showIf || f.showIf(row)).map((f) => <FormField key={f.name} field={f} value={row[f.name]} onChange={(v) => set(i, f.name, v)} />)}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{field.fields.filter((f) => !f.showIf || f.showIf(row)).map((f) => <FormField key={f.name} field={f} value={row[f.name]} onChange={(v) => set(i, f.name, v)} onName={f.type === 'pdf' ? (n) => { if (!row.title) set(i, 'title', n); } : undefined} />)}</div>
         </div>
       ))}
       <button type="button" className="btn-outline btn-sm" onClick={() => onChange([...value, blank()])}><Plus className="h-4 w-4" />Add {field.numbered ? 'day' : 'item'}</button>
@@ -99,7 +138,7 @@ function LeadTypeSelect({ value, onChange }) {
   return <select className="input" value={value || ''} onChange={(e) => onChange(e.target.value)}><option value="">— Select —</option>{optionsFor(types, value).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>;
 }
 
-export function FormField({ field: f, value, onChange }) {
+export function FormField({ field: f, value, onChange, onName }) {
   const span = f.half ? '' : 'sm:col-span-2';
   const count = f.max && typeof value === 'string' ? `${value.length}/${f.max}` : null;
   let input;
@@ -139,6 +178,8 @@ export function FormField({ field: f, value, onChange }) {
       ); break;
     case 'list':
       input = <textarea className="input font-mono text-xs leading-relaxed" rows={Math.max(3, Math.min(10, (value || []).length + 1))} value={(value || []).join('\n')} onChange={(e) => onChange(e.target.value.split('\n'))} placeholder="One item per line" />; break;
+    case 'pdf':
+      input = <PdfInput value={value} onChange={onChange} onName={onName} />; break;
     case 'image':
       input = <ImageInput value={value} onChange={onChange} />; break;
     case 'images':
@@ -175,6 +216,7 @@ export function prepare(fields, values) {
       continue;
     }
     if (f.type === 'list') v = (v || []).map((s) => s.trim()).filter(Boolean);
+    if (f.type === 'repeater' && f.requires) v = (v || []).filter((row) => row[f.requires]);
     if (f.type === 'repeater') v = (v || []).map((row, i) => ({ ...prepare(f.fields, row), ...(f.numbered ? { [f.numbered]: i + 1 } : {}) }));
     if (f.type === 'group') v = prepare(f.fields, v || {});
     if (f.name === 'slug' && !v) continue;

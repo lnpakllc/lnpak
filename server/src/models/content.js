@@ -13,12 +13,16 @@ const seo = {
 
 const faqItem = new Schema({ question: String, answer: String }, { _id: false });
 
+// PDF documents shown as download buttons on the public page (rules and regulations, prices, guides).
+const attachment = new Schema({ title: { type: String, trim: true, maxlength: 120 }, url: { type: String, required: true } }, { _id: false });
+
 // Adds slug, published flag, sort order, SEO fields and auto-slug from title/name.
 function withCommon(def, titleField = 'title') {
   const schema = new Schema(
     {
       ...def,
       slug: { type: String, unique: true, index: true, lowercase: true, trim: true },
+      attachments: { type: [attachment], default: undefined },
       isPublished: { type: Boolean, default: true, index: true },
       isFeatured: { type: Boolean, default: false },
       sortOrder: { type: Number, default: 0 },

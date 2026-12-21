@@ -6,7 +6,12 @@ const seo = { name: 'seo', label: 'SEO', type: 'group', fields: [
   { name: 'metaDescription', label: 'Meta description (max 170)', type: 'textarea', max: 170, rows: 2 },
   { name: 'ogImage', label: 'Social share image', type: 'image' },
 ] };
+const attachments = { name: 'attachments', label: 'PDF downloads (shown above the inquiry form)', type: 'repeater', requires: 'url', hint: 'Rules and regulations, prices, how it works… Upload a PDF; visitors see a Download button.', fields: [
+  { name: 'title', label: 'Button text', type: 'text', max: 120, half: true, hint: 'e.g. Russian translation: options and prices' },
+  { name: 'url', label: 'PDF file', type: 'pdf', half: true },
+] };
 const publish = [
+  attachments,
   { name: 'isPublished', label: 'Published (visible on website)', type: 'checkbox', default: true },
   { name: 'isFeatured', label: 'Featured on homepage', type: 'checkbox' },
   { name: 'sortOrder', label: 'Sort order', type: 'number', default: 0, hint: 'Lower numbers show first' },

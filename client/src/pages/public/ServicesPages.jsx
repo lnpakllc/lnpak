@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ArrowRight } from 'lucide-react';
-import { getData } from '../../lib/api';
+import { ChevronDown, ArrowRight, FileText, Download } from 'lucide-react';
+import { getData, assetUrl } from '../../lib/api';
 import { paragraphs } from '../../lib/constants';
 import { Seo, Skeleton, ErrorState, List, PageLoader } from '../../components/ui';
 import { ServiceCard } from '../../components/public/Cards';
@@ -43,10 +43,35 @@ export function FaqList({ faqs }) {
   );
 }
 
-export function SidebarForm({ title = 'Get a Free Assessment', ...props }) {
+// PDF documents the staff attached to a page (rules, prices, guides). Shown above the inquiry form.
+export function Attachments({ items }) {
+  const { t } = useI18n();
+  const files = (items || []).filter((a) => a?.url);
+  if (!files.length) return null;
+  return (
+    <div className="card mb-5 p-5">
+      <h2 className="mb-3 text-base">{t('Downloads')}</h2>
+      <ul className="space-y-2">
+        {files.map((a, i) => (
+          <li key={a.url + i}>
+            <a href={assetUrl(a.url)} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-navy-300 hover:bg-navy-50">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><FileText className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug text-navy-900">{a.title || t('Download PDF')}</span><span className="text-xs text-slate-500">PDF</span></span>
+              <Download className="h-4 w-4 shrink-0 text-navy-700 transition group-hover:translate-y-0.5" aria-hidden="true" />
+              <span className="sr-only">{t('Download PDF')}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function SidebarForm({ title = 'Get a Free Assessment', attachments, ...props }) {
   const { t } = useI18n();
   return (
     <aside className="lg:sticky lg:top-28">
+      <Attachments items={attachments} />
       <div className="card p-6">
         <h2 className="text-lg">{t(title)}</h2>
         <p className="mb-4 mt-1 text-sm text-slate-500">{t('Our consultant will contact you within one working day.')}</p>
@@ -83,7 +108,7 @@ export function ServiceDetail() {
           {s.faqs?.length > 0 && (<div><h2 className="mb-4 text-xl">{t('Frequently asked questions')}</h2><FaqList faqs={s.faqs} /></div>)}
           <Link to="/destinations" className="inline-flex items-center gap-2 font-semibold text-navy-700 hover:underline">{t('Check visa guidance by country')} <ArrowRight className="h-4 w-4" /></Link>
         </div>
-        <SidebarForm title={`${t('Apply for')} ${s.title}`} service={s.serviceType} formType={`service_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel={t('Apply Now')} />
+        <SidebarForm attachments={s.attachments} title={`${t('Apply for')} ${s.title}`} service={s.serviceType} formType={`service_page_${s.slug}`} reference={{ kind: 'service', title: s.title, slug: s.slug }} showService={false} submitLabel={t('Apply Now')} />
       </section>
     </>
   );
